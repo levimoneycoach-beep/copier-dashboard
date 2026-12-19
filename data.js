@@ -19,7 +19,7 @@
    DIVS[symbol]   = [[ex-dividend date, pay date, cash per share $]]: the past 12 months plus any announced
    DIVON          = true when dividend data is available (sample data, or a Massive key on the server)
    A value the API cannot give is null, and the pages show "n/a" for it. */
-var INV = {}, INS = {}, POS = [], COPIES = [], FEED = [], CLOSED = { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST = [], DIVS = {}, DIVON = false;
+var FEES = null, INV = {}, INS = {}, POS = [], COPIES = [], FEED = [], CLOSED = { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST = [], DIVS = {}, DIVON = false;
 
 var CD = { source: "sample", error: null };
 
@@ -149,7 +149,7 @@ function cdClean(d) {
   });
   (d.COPIES || []).forEach(function (c) {
     if (out.INV[c[0]] && cdNum(c[1]) !== null && cdNum(c[2]) !== null)
-      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7]), cdNum(c[8]), cdNum(c[9])]);
+      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7]), cdNum(c[8]), cdNum(c[9]), cdNum(c[10])]);
   });
   (d.POS || []).forEach(function (r) {
     if (out.INS[r[0]] && out.INS[r[0]].p !== null && out.INV[r[1]] && cdNum(r[3]) !== null && cdNum(r[4]) !== null)
@@ -157,7 +157,7 @@ function cdClean(d) {
   });
   (d.FEED || []).forEach(function (f) {
     if (out.INV[f[0]] && out.INS[f[2]] && (f[1] === "bought" || f[1] === "sold"))
-      out.FEED.push([f[0], f[1], f[2], f[3] === "Take profit" || f[3] === "Stop loss" ? f[3] : "", cdText(f[4], 30), cdText(f[5], 10), cdText(f[6], 20)]);
+      out.FEED.push([f[0], f[1], f[2], f[3] === "Take profit" || f[3] === "Stop loss" ? f[3] : "", cdText(f[4], 30), cdText(f[5], 10), cdText(f[6], 20), cdNum(f[7])]);
   });
   ["tp", "sl", "other"].forEach(function (k) { var x = (d.CLOSED || {})[k] || []; out.CLOSED[k] = [cdNum(x[0]) || 0, cdNum(x[1]) || 0]; });
   (d.HIST || []).forEach(function (h) {
@@ -173,7 +173,7 @@ function cdClean(d) {
   return out;
 }
 var ACCT = null;
-function cdApply(d) { d = cdClean(d); ACCT = d.ACCT; INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; DIVS = d.DIVS; DIVON = d.DIVON; }
+function cdApply(d) { var f = d && d.FEES; FEES = f && typeof f === "object" ? { openDiv: cdNum(f.openDiv) || 0, openChg: cdNum(f.openChg) || 0, closedDiv: cdNum(f.closedDiv) || 0, closedChg: cdNum(f.closedChg) || 0, closedN: cdNum(f.closedN) || 0 } : null; d = cdClean(d); ACCT = d.ACCT; INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; DIVS = d.DIVS; DIVON = d.DIVON; }
 function cdJson(url) {
   return fetch(url, { headers: { accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
     if (!r.ok) throw new Error("The server answered " + r.status + " for " + url);

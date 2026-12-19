@@ -6,7 +6,7 @@
 const crypto = require("crypto");
 
 const BASE = "https://public-api.etoro.com";
-const RANK_CACHE = new Map();
+const INFO_CACHE = new Map();
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, Math.min(ms, 8000)));
 // With eToro sign-in, each request runs with the signed-in user's access token (see _sso.js and withToken).
 const { AsyncLocalStorage } = require("async_hooks");
@@ -58,10 +58,23 @@ const getInstruments = (ids) => get("/api/v1/market-data/instruments", { instrum
 const getRates = (ids) => get("/api/v1/market-data/instruments/rates", { instrumentIds: ids.slice(0, 100).join(",") });
 // People: users[] (username, avatars[].url, aboutMeShort, isPi)
 const getPeople = (usernames) => get("/api/v1/user-info/people", { usernames: usernames.join(",") });
-// Ranking row for one investor: data.copiers, data.riskScore, data.gain (fraction, period CurrYear)
-const getRanking = (username) => get("/api/v2/portfolios/" + encodeURIComponent(username) + "/rankings", { period: "CurrYear" });
+// Public trade info for one investor this year: copiers, baseLineCopiers (copiers on 1 January), riskScore, gain.
+// Not a ranking endpoint: it describes one investor and orders no one.
+const getTradeInfo = (username) => get("/api/v1/user-info/people/" + encodeURIComponent(username) + "/tradeinfo", { period: "CurrYear" });
 // Closed trades since minDate (under 1 year): netProfit, closeRate, closeTimestamp, takeProfitRate, stopLossRate, isBuy, instrumentId
-const getTradeHistory = (minDate) => get(acct() === "demo" ? "/api/v1/trading/info/demo/trade/history" : "/api/v1/trading/info/trade/history", { minDate: minDate, pageSize: 500 });
+const getTradeHistoryPage = (minDate, page) => get(acct() === "demo" ? "/api/v1/trading/info/demo/trade/history" : "/api/v1/trading/info/trade/history", { minDate: minDate, page: page, pageSize: 500 });
+// Up to 10 pages of 500 (5,000 closed trades in a year); stops at the first page that is not full.
+async function getTradeHistory(minDate) {
+  let all = [];
+  for (let page = 1; page <= 10; page++) {
+    const h = await getTradeHistoryPage(minDate, page);
+    const rows = Array.isArray(h) ? h : h.trades || h.items || h.data || h.closedPositions || [];
+    all = all.concat(rows);
+    if (rows.length < 500) break;
+    if (page === 10) console.log("trade history: stopped at 10 pages of 500");
+  }
+  return all;
+}
 // Candles: candles[0].candles[] (fromDate, close)
 const getCandles = (id, interval, count) =>
   get("/api/v1/market-data/instruments/" + encodeURIComponent(id) + "/history/candles/asc/" + interval + "/" + count);
@@ -74,10 +87,13 @@ const PALETTE = ["#2f6fde", "#d9822b", "#7c4dcc", "#0f9d8a", "#c0392b", "#3f8f1f
 const colour = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
 const pick = (o, a, b) => (o[a] !== undefined ? o[a] : o[b]); // the docs show both positionID and positionId casing
 const pickAny = (o, keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
-// Dividends: eToro's totalFees on a position is "overnight fees and dividends charged/paid on the
-// position in USD. Negative amount represents refund." A negative total is a net credit, which
-// is how dividends show up, so the dividend figure is that credit (net of any overnight fees).
-const credit = (p) => (typeof p.totalFees === "number" && p.totalFees < 0 ? -p.totalFees : 0);
+// Overnight fees and dividends: eToro's totalFees on a position (and fees on a closed trade) holds both.
+// Rule set by Levi (19 Dec 2026): a positive amount is in the copier's favour and counts as a dividend;
+// a negative amount is a fee charged. FEE_SIGN flips this in one place if eToro's data ever shows otherwise.
+const FEE_SIGN = 1;
+const feeOf = (x) => (typeof x === "number" ? x * FEE_SIGN : 0);
+const credit = (p) => Math.max(0, feeOf(p.totalFees));      // dividend on an open position
+const charged = (p) => Math.max(0, -feeOf(p.totalFees));    // fees charged on an open position
 const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }); };
 
 async function buildViewModel() {
@@ -91,9 +107,8 @@ async function buildViewModel() {
   let trades = [];
   try {
     const yearAgo = new Date(Date.now() - 364 * 864e5).toISOString().slice(0, 10);
-    const h = await getTradeHistory(yearAgo);
-    trades = Array.isArray(h) ? h : h.trades || h.items || h.data || h.closedPositions || [];
-    console.log("trade history: " + trades.length + " closed trades (answer keys: " + (Array.isArray(h) ? "array" : Object.keys(h).join(",")) + "; trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
+    trades = await getTradeHistory(yearAgo);
+    console.log("trade history: " + trades.length + " closed trades (trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
   } catch (e) { console.error("trade history", e.status || "", e.message); }
   const mirrorUser = {}; mirrors.forEach((m) => { mirrorUser[m.mirrorID] = m.parentUsername; });
   // Closed trades carry no mirrorID; a copied trade has a parentPositionId (the investor's own position).
@@ -132,16 +147,16 @@ async function buildViewModel() {
   // Investors you copy
   const names = mirrors.map((m) => m.parentUsername).filter(Boolean);
   const people = names.length ? await getPeople(names) : { users: [] };
-  // Rankings one investor at a time, with one retry after a short wait when eToro answers 429 (too many requests).
-  // Rankings are public figures, so a good answer is kept for 6 hours (per server instance) and reused.
+  // Trade info one investor at a time, with one retry after a short wait when eToro answers 429 (too many requests).
+  // These are public figures, so a good answer is kept for 6 hours (per server instance) and reused.
   const ranks = [];
   for (const n of names) {
-    const hit = RANK_CACHE.get(n.toLowerCase());
+    const hit = INFO_CACHE.get(n.toLowerCase());
     if (hit && Date.now() - hit.t < 6 * 3600e3) { ranks.push(hit.v); continue; }
     let rk = {};
     for (let tries = 0; tries < 3; tries++) {
-      try { const r = await getRanking(n); rk = r.data || r || {}; RANK_CACHE.set(n.toLowerCase(), { t: Date.now(), v: rk }); break; }
-      catch (e) { if (e.status === 429 && tries < 2) { await sleep(e.retryAfter || (tries + 1) * 1500); continue; } console.error("ranking", e.status || "", e.message.replace(/portfolios\/[^/]+/, "portfolios/{investor}")); break; }
+      try { const r = await getTradeInfo(n); rk = r.data || r || {}; INFO_CACHE.set(n.toLowerCase(), { t: Date.now(), v: rk }); break; }
+      catch (e) { if (e.status === 429 && tries < 2) { await sleep(e.retryAfter || (tries + 1) * 1500); continue; } console.error("trade info", e.status || "", e.message.replace(/people\/[^/]+/, "people/{investor}")); break; }
     }
     ranks.push(rk);
     await sleep(250);
@@ -159,14 +174,16 @@ async function buildViewModel() {
       kind,
       style: u.aboutMeShort || (kind === "smart" ? "Smart Portfolio" : ""),
       risk: rk.riskScore !== undefined ? rk.riskScore : null,
-      copiers: rk.copiers !== undefined ? rk.copiers : null,
-      chg: null, // weekly change in copiers: not in the Public API
-      yr: rk.gain !== undefined ? rk.gain * 100 : null,
+      copiers: typeof rk.copiers === "number" ? rk.copiers : null,
+      // Change in copiers since 1 January (copiers now minus copiers at the start of the year), shown neutrally.
+      chg: typeof rk.copiers === "number" && typeof rk.baseLineCopiers === "number" ? rk.copiers - rk.baseLineCopiers : null,
+      yr: typeof rk.gain === "number" ? rk.gain : null,
       img: ((u.avatars || []).slice().sort((a, b) => b.width - a.width)[0] || {}).url || "",
       profile: "https://www.etoro.com/people/" + encodeURIComponent(n.toLowerCase())
     };
   });
   console.log("mirror kinds:", kinds.join("; "));
+  console.log("trade info: " + names.map((n, i) => n + " gain=" + ranks[i].gain + " risk=" + ranks[i].riskScore + " copiers=" + ranks[i].copiers + " base=" + ranks[i].baseLineCopiers).join("; "));
 
   // Copies and their open positions
   /* Prices are in each instrument's own currency (London stocks in pence), so values are worked out from
@@ -174,9 +191,10 @@ async function buildViewModel() {
      USD price now = (amount x leverage +/- unrealised P&L) / units, averaged per instrument. */
   const POS = [], COPIES = [], usd = {};
   mirrors.forEach((m) => {
-    let open = 0, div = 0, openAmt = 0, openPnl = 0;
+    let open = 0, div = 0, openAmt = 0, openPnl = 0, chg = 0;
     (m.positions || []).forEach((p) => {
       div += credit(p);
+      chg += charged(p);
       const sym = symById[pick(p, "instrumentID", "instrumentId")];
       const pnlNow = (p.unrealizedPnL && p.unrealizedPnL.pnL) || 0;
       open += (p.amount || 0) + pnlNow; openAmt += p.amount || 0; openPnl += pnlNow;
@@ -191,7 +209,7 @@ async function buildViewModel() {
     const invested = m.initialInvestment + (m.depositSummary || 0) - (m.withdrawalSummary || 0);
     // c[8], c[9]: the same figures eToro's portfolio shows for open positions: amount invested and unrealised P&L (USD).
     COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount,
-      Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100]);
+      Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100, Math.round(chg * 100) / 100]);
   });
   // The whole account, from the same answer: positions you opened yourself (not in a copy) and cash.
   const own = cp.positions || [];
@@ -240,6 +258,9 @@ async function buildViewModel() {
     HIST.push([ymd(closedAt), user, "close", sym, units, t.closeRate || 0, amt, typeof t.netProfit === "number" ? Math.round(t.netProfit * 100) / 100 : null, tp ? "Take profit" : sl ? "Stop loss" : ""]);
   });
   FEED.sort((a, b) => b[7] - a[7]);
+  // Fees and dividends on closed copied trades of the past year, by the same sign rule.
+  const FEES = { closedDiv: 0, closedChg: 0, closedN: 0, openDiv: 0, openChg: 0 };
+  trades.forEach((t) => { if (!isCopied(t)) return; const f = feeOf(pickAny(t, ["fees", "totalFees"])); FEES.closedN++; if (f > 0) FEES.closedDiv += f; else FEES.closedChg -= f; });
   console.log("history rows: " + HIST.length + " (closed trades in copy positions: " + HIST.filter((h) => h[2] === "close").length + ")");
 
   // Projected income: dividends per share for held stocks and ETFs. Optional: the page loads without it.
@@ -250,7 +271,10 @@ async function buildViewModel() {
     if (d) { DIVS = d; DIVON = true; }
   } catch (e) { /* dividend data is optional */ }
 
-  return { INV, INS, POS, COPIES, FEED, CLOSED, HIST, DIVS, DIVON, ACCT, ACCOUNT: acct() };
+  COPIES.forEach((c) => { FEES.openDiv += c[5] || 0; FEES.openChg += c[10] || 0; });
+  Object.keys(FEES).forEach((k) => { FEES[k] = Math.round(FEES[k] * 100) / 100; });
+  console.log("fees: open div " + FEES.openDiv + ", open charged " + FEES.openChg + ", closed div " + FEES.closedDiv + ", closed charged " + FEES.closedChg + " over " + FEES.closedN + " closed copied trades");
+  return { INV, INS, POS, COPIES, FEED, CLOSED, HIST, DIVS, DIVON, ACCT, FEES, ACCOUNT: acct() };
 }
 
 async function candles(id) {

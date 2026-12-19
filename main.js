@@ -16,6 +16,12 @@
     draw();
   });
   function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Trade history · Copy Dashboard"; }
+  // Terms first: no account data is read until they are accepted in this browser.
+  if (typeof cdTermsAccepted === "function" && !cdTermsAccepted()) {
+    document.getElementById("view").innerHTML = renderTerms(); document.title = "Before you start · Copy Dashboard";
+    Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = ""; });
+    return;
+  }
   CD.load().then(function () {
     if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
     draw();

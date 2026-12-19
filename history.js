@@ -16,6 +16,13 @@ function renderHistory(q) {
   var closes = rows.filter(function (h) { return h[2] === "close"; }), net = closes.reduce(function (s, h) { return s + (h[7] || 0); }, 0);
   out += '<p class="hsum"><b>' + rows.length + "</b> trade" + (rows.length === 1 ? "" : "s") + (closes.length ? ' &middot; Net on ' + closes.length + ' closed: <b class="' + (net >= 0 ? "up" : "down") + '">' + signed(net) + "</b>" : "") + "</p>";
   if (!rows.length) return '<section class="sec">' + out + '<p class="editnote">No trades match these filters.</p></section>';
+  if (FEES) {
+    var feeTot = FEES.openChg + FEES.closedChg, divTot = FEES.openDiv + FEES.closedDiv;
+    out += '<div class="feebox"><div><span>Total fees</span><b class="' + (feeTot ? "loss" : "") + '">' + (feeTot ? "-" + money(feeTot) : money(0)) + '</b><em>Overnight fees: ' + money(FEES.openChg) + " on open positions, " + money(FEES.closedChg) + " on trades closed in the past year</em></div>" +
+      '<div><span>Dividends</span><b class="' + (divTot ? "gain" : "") + '">' + (divTot ? "+" + money(divTot) : money(0)) + '</b><em>' + money(FEES.openDiv) + " on open positions, " + money(FEES.closedDiv) + " on trades closed in the past year</em></div></div>" +
+      '<p class="secnote">eToro reports overnight fees and dividends together, per position. An amount in your favour counts as a dividend, an amount charged counts as a fee.</p>';
+  }
+  out += (typeof cdCsvButton === "function" ? '<p class="histtools">' + cdCsvButton("history") + "</p>" : "");
   out += '<table class="hist"><thead><tr><th>Trade</th><th class="hide-sm">Date</th><th class="hide-sm">Investor</th><th>Units</th><th class="hide-sm">Price</th><th class="hide-sm">Amount</th><th>P&amp;L</th></tr></thead><tbody>';
   rows.forEach(function (h) {
     var kind = h[2] === "open" ? '<span class="kind open">Opened</span>' : '<span class="kind close">Closed' + (h[8] ? " &middot; " + h[8] : "") + "</span>";

@@ -45,8 +45,12 @@ function copyOf(n) { for (var i = 0; i < COPIES.length; i++) if (COPIES[i][0] ==
 function slInfo(c) { var slv = c[7] !== null && c[7] !== undefined ? c[7] : c[1] * (1 - c[3] / 100), room = c[2] - slv; return { slv: slv, room: room, pct: room / c[2] * 100 }; }
 
 function renderHome() {
-  if (!COPIES.length) return '<section class="hero empty"><p class="label">Total value of your copy positions</p><p class="big">' + money(0) + '</p><p class="sub">This ' + (CD.account === "demo" ? "demo" : "real") +
-    " account has no copy positions right now. When you copy a Pro Investor on eToro, your copy positions show here." + (CD.account === "real" ? " Your demo account can be shown with the Real / Demo switch above." : "") + "</p></section>";
+  if (!COPIES.length) {
+    var kind = typeof cdKind === "function" ? cdKind() : "all";
+    return '<section class="hero empty"><p class="label">Total value of your copy positions</p><p class="big">' + money(0) + '</p><p class="sub">' +
+      (kind !== "all" ? "This " + (CD.account === "demo" ? "demo" : "real") + " account has no " + (kind === "smart" ? "Smart Portfolios" : "copy positions with Pro Investors") + ". Choose All above to see everything you copy." :
+      "This " + (CD.account === "demo" ? "demo" : "real") + " account has no copy positions right now. When you copy a Pro Investor on eToro, your copy positions show here." + (CD.account === "real" ? " Your demo account can be shown with the Real / Demo switch above." : "")) + "</p></section>";
+  }
   var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
   var inv = 0, val = 0, div = 0;
   COPIES.forEach(function (c) { inv += c[1]; val += c[2]; div = (div === null || c[5] === null) ? null : div + c[5]; });
@@ -65,24 +69,27 @@ function renderHome() {
     (hasOpen && ACCT && ACCT.ownAmt !== null && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">Your whole eToro ' + (CD.account === "demo" ? "demo " : "") + "account, from the same data: " + money(oa + ACCT.ownAmt) + " invested in open positions (" + money(ACCT.ownAmt) + " of it in " + ACCT.own + " positions you opened yourself), " +
       '<span class="' + (op + ACCT.ownPnl >= 0 ? "gain" : "loss") + '">' + signed(op + ACCT.ownPnl) + "</span> profit/loss" + (ACCT.cash !== null ? ", plus " + money(ACCT.cash) + " cash" : "") + ".</p>" : "") + "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
-    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">So far, on positions you still hold</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
-    '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div></section>";
+    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : "eToro reports none on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
+    (typeof cdInvestorBar === "function" ? '<p class="barlabel">Your copied money by Pro Investor</p>' + cdInvestorBar() : '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div>") + "</section>";
+  if (typeof cdSinceLastVisit === "function") out += cdSinceLastVisit();
 
   out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
-    " Pro Investors. Click any instrument to see every position.</p></div>" + homeSpread(H, tot) +
+    " Pro Investors. Click any instrument to see every position.</p></div>" + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) +
+    '<div class="holdtools"><input type="search" data-holdsearch placeholder="Find an instrument, e.g. NVDA" aria-label="Find an instrument">' + (typeof cdCsvButton === "function" ? cdCsvButton("holdings") : "") + "</div>" +
     '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>';
   H.forEach(function (x, i) {
     var href = "/instrument?s=" + x.t;
-    out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
+    out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '" data-find="' + esc((x.t + " " + INS[x.t].n).toLowerCase()) + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
       '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span>Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
       '<span class="units only-sm">' + units(x.u) + ' units · avg ' + money(x.avg) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
       '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc"><span class="lbl">P&amp;L</span>' + pill(x.pl, signed(x.pl)) + '<span class="pp only-sm ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + ' return' +
       '</span></td><td class="hide-sm"><span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
   });
-  out += "</tbody></table>" + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
+  out += '</tbody></table><p class="secnote nofind" hidden>No instrument matches that.</p>' + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
   if (typeof incomeSection === "function") out += incomeSection();
 
+  if (typeof cdHomeInvestors === "function") out += cdHomeInvestors() + cdStopLossList(); else {
   out += '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>Click an investor to see your copy position</p></div>' +
     '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Invested</th><th>Value</th><th class="hide-sm">Return</th><th class="hide-sm">Dividends received</th><th></th></tr></thead><tbody>';
   COPIES.forEach(function (c) {
@@ -91,14 +98,16 @@ function renderHome() {
       '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm gold">' + money(c[5]) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View copy position </span>&rsaquo;</a></td></tr>';
   });
   out += "</tbody></table></section>";
+  }
 
   var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
-  out += '<div class="cols"><section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>" +
+  out += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
     '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
-    '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="up">' + signed(CLOSED.tp[1]) + '</em></div>' +
-    '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="down">' + signed(CLOSED.sl[1]) + '</em></div>' +
-    '<div><b>' + CLOSED.other[0] + '</b><span>Other closes</span><em class="' + (CLOSED.other[1] >= 0 ? "up" : "down") + '">' + signed(CLOSED.other[1]) + "</em></div></div>" +
-    '<div class="net ' + (net >= 0 ? "pos" : "neg") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div></section></div>";
+    '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="' + (CLOSED.tp[1] ? "up" : "") + '">' + signed(CLOSED.tp[1]) + '</em></div>' +
+    '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="' + (CLOSED.sl[1] ? "down" : "") + '">' + signed(CLOSED.sl[1]) + '</em></div>' +
+    '<div><b>' + CLOSED.other[0] + '</b><span>Other closes</span><em class="' + (CLOSED.other[1] > 0 ? "up" : CLOSED.other[1] < 0 ? "down" : "") + '">' + signed(CLOSED.other[1]) + "</em></div></div>" +
+    '<div class="net ' + (net > 0 ? "pos" : net < 0 ? "neg" : "") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div></section></div>";
+  if (typeof cdMonthly === "function") out += cdMonthly();
   return out;
 }
 
@@ -201,7 +210,7 @@ function renderPros() {
   COPIES.forEach(function (c) {
     var n = c[0], i = INV[n], href = ilink(n);
     out += '<tr class="link" data-href="' + href + '"><td>' + person(n, '<span class="nm">' + esc(i.style) + "</span>") + '</td><td class="hide-sm">' + num(i.risk) + "</td><td>" + num(i.copiers) +
-      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : i.chg ? (i.chg > 0 ? "+" : "") + i.chg + " this week" : "No change") + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
+      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : i.chg ? (i.chg > 0 ? "+" : "") + num(i.chg) + " since 1 Jan" : "No change since 1 Jan") + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
   });
   return '<section class="sec">' + out + "</tbody></table></section>";
 }
@@ -209,7 +218,7 @@ function renderPros() {
 var FAQ = [
   ["dashboard", "About Copy Dashboard", [
     ["What is Copy Dashboard?", "A read-only view of all your eToro copy positions in one place: everything you hold across your Pro Investors, what they bought and sold, your closed trades, dividends and how far each copy position is from your copy stop-loss."],
-    ["Where does this data come from?", "Right now it shows sample data. Every number, name and trade is made up, and the investor pictures are placeholders. Once it is connected to eToro's Public API, it shows your real copy positions, each investor's own picture and a button to their eToro profile. Your API keys stay on the server and are never sent to your browser."],
+    ["Where does this data come from?", "From eToro's Public API, read with your own eToro sign-in: your portfolio, your trade history, instrument prices and each investor's public profile. Before you sign in, the site shows sample data where every number, name and trade is made up. Sign-in keys stay on the server and are never sent to your browser."],
     ["Can it place, change or close trades?", "No. It never opens, closes or changes a trade or a copy position. Anything you want to change, you do in eToro."],
     ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens that asset inside its copy position in your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copy Dashboard itself never does either."],
     ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copy Dashboard is not endorsed by eToro."]
@@ -240,14 +249,18 @@ var FAQ = [
   ["reading", "Reading this dashboard", [
     ["What does Everything you hold add up?", "Every open position in every copy position, added up per instrument. If three investors you copy hold Nvidia, you see one row, Nvidia held by 3 investors, with your total units, blended average buy price and total profit. Click it to see each position."],
     ["What is in Closed trades this month?", "How many trades closed by take profit, by stop loss and in other ways, the profit or loss from each group, and the net of all of them."],
-    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro pays a dividend as a credit in a position's overnight fees, and Copy Dashboard adds up those credits. Dividends on positions that have since closed are not included. In sample mode the figures are made up."],
+    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro reports dividends inside a position's overnight fees: an amount in your favour is a dividend, and Copy Dashboard adds those up. Dividends on trades that closed in the past year are on the History page. In sample mode the figures are made up."],
+    ["What does Since your last visit show?", "How the value of your copy positions changed since you last opened Home, how many trades your investors made since then, and which instruments are new or no longer held. It is kept only in this browser, so another browser or device starts fresh."],
+    ["What are Charges and Total fees?", "Overnight fees charged on positions in your copy positions, as eToro reports them per position. Charges on Home covers open positions; Total fees on the History page adds trades closed in the past year. Amounts in your favour count as dividends instead."],
+    ["What is Cash not invested yet?", "Money inside a copy position that is not in an open position, for example after a trade closed or while the investor holds cash. It is part of the copy position's value."],
     ["How is Projected income worked out?", "For each dividend-paying stock or ETF you hold, it takes the dividends already announced, plus the payments of the past 12 months moved forward one year, and multiplies them by the units you hold now. It is an estimate before tax that assumes nothing changes: companies can change their dividends, and your investors can buy or sell. Dividend data comes from Massive (formerly Polygon) and covers US-listed stocks and ETFs."]
   ]]
 ];
 
 function renderFaq() {
   var out = '<section class="sec"><h1>FAQ</h1><p class="lede">Pick a section, then open a question. Copying rules come from eToro\'s CopyTrader page.</p><nav class="faqnav">' +
-    FAQ.map(function (g) { return '<a href="#' + g[0] + '">' + esc(g[1]) + "</a>"; }).join("") + "</nav>";
+    FAQ.map(function (g) { return '<a href="#' + g[0] + '">' + esc(g[1]) + "</a>"; }).join("") + "</nav>" +
+    '<input type="search" class="faqsearch" data-faqsearch placeholder="Search the questions" aria-label="Search the questions"><p class="secnote faqnone" hidden>No question matches that.</p>';
   FAQ.forEach(function (g) {
     out += '<div class="faqsec" id="' + g[0] + '"><h2>' + esc(g[1]) + "</h2>" + g[2].map(function (q) { return "<details><summary>" + esc(q[0]) + "</summary><p>" + esc(q[1]) + "</p></details>"; }).join("") + "</div>";
   });

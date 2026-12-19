@@ -7,6 +7,8 @@ const sso = require("./_sso");
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "Only GET is allowed" });
+  // The terms must be accepted first (see api/terms/accept.js).
+  if (!/(^|;\s*)cd_terms=v1(;|$)/.test(req.headers.cookie || "")) return res.status(403).json({ error: "Accept the terms first", terms: true });
   const want = ["real", "demo"].indexOf((req.query || {}).account) >= 0 ? req.query.account : "auto";
   try {
     if (sso.ssoEnabled()) {

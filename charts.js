@@ -46,7 +46,7 @@ function drawChart(id) {
   el.querySelector("svg").innerHTML = [0.25, 0.5, 0.75].map(function (f) { return '<line x1="0" x2="1000" y1="' + f * 300 + '" y2="' + f * 300 + '" class="grid" vector-effect="non-scaling-stroke"/>'; }).join("") +
     '<path d="' + line + 'L1000 300L0 300Z" fill="' + col + '" opacity=".10"/><path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
   el.querySelector(".chrefs").innerHTML = refs.map(function (r) { return '<div class="ref ' + r.cls + '" style="top:' + (Y(r.v) / 3).toFixed(2) + '%"><span>' + money(r.v, 0) + "</span></div>"; }).join("");
-  el.querySelector(".chy").innerHTML = [hi - pad, lo + pad].map(function (x) { return '<span style="top:' + (Y(x) / 3).toFixed(2) + '%">' + money(x, x < 1000 ? 2 : 0) + "</span>"; }).join("");
+  el.querySelector(".chy").innerHTML = [hi - pad, lo + pad].filter(function (x) { return !refs.some(function (r) { return Math.abs(Y(r.v) - Y(x)) < 18; }); }).map(function (x) { return '<span style="top:' + (Y(x) / 3).toFixed(2) + '%">' + money(x, x < 1000 ? 2 : 0) + "</span>"; }).join("");
   var tAt = function (k) { return chDate(rg[2], n - k); };
   el.querySelector(".chx").innerHTML = [0, Math.round(n / 3), Math.round(2 * n / 3), n].map(function (k) { return "<span>" + (k === n ? "Now" : chLabel(tAt(k), rg)) + "</span>"; }).join("");
   el.querySelector(".chsum").innerHTML = '<b class="' + (d >= 0 ? "up" : "down") + '">' + signed(d) + " (" + (d >= 0 ? "+" : "") + (d / v[0] * 100).toFixed(Math.abs(d / v[0] * 100) < 1 ? 2 : 1) + "%)</b><span> " + rg[3] + "</span>";
@@ -107,6 +107,7 @@ function rebuildChart(hero, id, title, user, refs) {
   hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chartNote(title, "Rebuilding past values from eToro's price history…") + "</div>");
   var wrap = document.getElementById("rb-" + id), done = 0;
   function draw(final) {
+    if (!final) { wrap.innerHTML = chartNote(title, "Rebuilding past values from eToro's price history: " + done + " of " + ids.length + " instruments so far…"); return; }
     wrap.innerHTML = chart(id, title, series(), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") +
       '<p class="rbnote">' + (final ? RB_NOTE : "Still loading prices: " + done + " of " + ids.length + " instruments so far. The rest count at today's value until then.") + "</p>";
     initCharts();
