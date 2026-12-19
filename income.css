@@ -33,3 +33,4 @@ tr.xtra{display:none}
 .sec{overflow-x:auto}
 main{min-width:0}
 .sub2x{font-size:13px;color:var(--muted);margin:6px 0 0}
+.rbnote{margin:-10px 0 24px;color:var(--muted);font-size:13px;line-height:1.45}

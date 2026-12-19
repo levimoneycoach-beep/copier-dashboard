@@ -72,6 +72,62 @@ function initCharts() {
 function chartNote(title, text) {
   return '<section class="sec chartsec"><div class="sechead"><h2>' + title + '</h2></div><div class="chart chnote"><p>' + text + "</p></div></section>";
 }
+/* Real mode: rebuild past values from eToro's daily prices for the positions held now.
+   Value on a day = cash in the copy positions today + each position valued at that day's close
+   (amount x (1 + direction x leverage x (close / open rate - 1))), or its amount before the day it opened. */
+var RB_NOTE = "Rebuilt from eToro's daily prices for the positions you hold now, counted from the day each was opened (before that, its amount counts as cash). It leaves out positions that have since closed, money added to or taken out of a copy position, and currency moves, so treat it as an estimate. The last point is today's value.";
+function phKey(id) { return "cd_ph_" + new Date().toISOString().slice(0, 10) + "_" + id; }
+function phGet(id) { try { var v = localStorage.getItem(phKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function phPut(id, rows) { try { localStorage.setItem(phKey(id), JSON.stringify(rows)); } catch (e) {} }
+function phTidy() { try { var today = "cd_ph_" + new Date().toISOString().slice(0, 10) + "_"; Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cd_ph_") === 0 && k.indexOf(today) !== 0) localStorage.removeItem(k); }); } catch (e) {} }
+function rebuildChart(hero, id, title, user, refs) {
+  var rows = POS.filter(function (r) { return (!user || r[1] === user) && INS[r[0]] && r[9] !== null && r[9] !== undefined; });
+  var cash = 0; COPIES.forEach(function (c) { if (!user || c[0] === user) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
+  var nowVal = function (r) { var dir = r[8] === false ? -1 : 1; return Math.max(0, r[9] + dir * (INS[r[0]].p - r[4]) * r[3]); };
+  var openNow = rows.reduce(function (s, r) { return s + nowVal(r); }, 0);
+  var byId = {}; rows.forEach(function (r) { var i = INS[r[0]].id; (byId[i] = byId[i] || { v: 0 }).v += nowVal(r); });
+  var ids = Object.keys(byId).sort(function (a, b) { return byId[b].v - byId[a].v; });
+  var days = [], k; for (k = CH_D; k >= 0; k--) { var t = new Date(); t.setUTCDate(t.getUTCDate() - k); days.push(t.toISOString().slice(0, 10)); }
+  var closes = {};
+  function align(list) { var m = {}, out = [], last = null, first = null; list.forEach(function (x) { m[x[0]] = x[1]; if (first === null) first = x[1]; });
+    days.forEach(function (d) { if (m[d] !== undefined) last = m[d]; out.push(last !== null ? last : first); }); return out; }
+  function series() {
+    var raw = days.map(function (d, k) {
+      var dayEnd = Date.parse(d + "T23:59:59Z");
+      return rows.reduce(function (s, r) {
+        var c = closes[INS[r[0]].id], lev = r[7] || 1, dir = r[8] === false ? -1 : 1;
+        if (r[11] && dayEnd < r[11]) return s + r[9];
+        if (!c || !c[k] || !r[10]) return s + nowVal(r);
+        return s + Math.max(0, r[9] * (1 + dir * lev * (c[k] / r[10] - 1)));
+      }, 0);
+    });
+    var f = raw[CH_D] > 0 ? openNow / raw[CH_D] : 1; if (f < 0.8 || f > 1.25) f = 1;
+    return { d: raw.map(function (x) { return cash + x * f; }), h: [] };
+  }
+  hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chartNote(title, "Rebuilding past values from eToro's price history…") + "</div>");
+  var wrap = document.getElementById("rb-" + id), done = 0;
+  function draw(final) {
+    wrap.innerHTML = chart(id, title, series(), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") +
+      '<p class="rbnote">' + (final ? RB_NOTE : "Still loading prices: " + done + " of " + ids.length + " instruments so far. The rest count at today's value until then.") + "</p>";
+    initCharts();
+  }
+  phTidy();
+  var todo = ids.filter(function (i) { var c = phGet(i); if (c) { closes[i] = align(c); done++; return false; } return true; });
+  var batches = []; for (k = 0; k < todo.length; k += 10) batches.push(todo.slice(k, k + 10));
+  if (!batches.length) return draw(true);
+  var b = 0;
+  (function next() {
+    if (b >= batches.length) return draw(true);
+    var ask = batches[b++];
+    cdJson("/api/pricehist?ids=" + ask.join(",")).then(function (got) {
+      ask.forEach(function (i) { if (got && Array.isArray(got[i]) && got[i].length) { phPut(i, got[i]); closes[i] = align(got[i]); } done++; });
+    }).catch(function () { done += ask.length; }).then(function () {
+      if (b >= batches.length) return draw(true);
+      if (b === 1 || b % 3 === 0) draw(false);
+      setTimeout(next, 400);
+    });
+  })();
+}
 function addCharts() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), q = new URLSearchParams(location.search);
   var hero = document.querySelector("#view .hero"), html = "", real = CD.source === "etoro";
@@ -89,7 +145,7 @@ function addCharts() {
   }
   if (path === "") {
     var inv = 0, val = 0; COPIES.forEach(function (c) { inv += c[1]; val += c[2]; });
-    if (real) return fromHistory("ch-home", "Value of your copy positions over time", function (hst) { return hst.home; }, [{ v: inv, label: "Amount invested", cls: "r-inv" }]);
+    if (real) return rebuildChart(hero, "ch-home", "Value of your copy positions over time", "", [{ v: inv, label: "Amount put in", cls: "r-inv" }]);
     html = chart("ch-home", "Value of your copy positions over time", series("home", inv, val, 0.05), [{ v: inv, label: "Amount invested", cls: "r-inv" }]);
   } else if (path === "instrument") {
     var t = (q.get("s") || "").toUpperCase().slice(0, 20), I = INS[t]; if (!I) return;
@@ -105,7 +161,7 @@ function addCharts() {
     html = chart("ch-ins", esc(t) + " price over time", series("p" + t, I.p * (0.72 + rng(t)() * 0.4), I.p, 0.09), refs);
   } else if (path === "investor") {
     var n = (q.get("u") || "").slice(0, 40), c = copyOf(n); if (!c) return;
-    if (real) return fromHistory("ch-inv", "Value of your " + esc(n) + " copy position over time", function (hst) { return hst.copies && hst.copies[n]; }, [{ v: c[1], label: "Amount invested", cls: "r-inv" }, { v: c[7], label: "Your copy stop-loss", cls: "r-sl" }]);
+    if (real) return rebuildChart(hero, "ch-inv", "Value of your " + esc(n) + " copy position over time", n, [{ v: c[1], label: "Amount put in", cls: "r-inv" }, { v: c[7], label: "Your copy stop-loss", cls: "r-sl" }]);
     html = chart("ch-inv", "Value of your " + esc(n) + " copy position over time", series("c" + n, c[1], c[2], 0.06), [{ v: c[1], label: "Amount invested", cls: "r-inv" }, { v: c[7], label: "Your copy stop-loss", cls: "r-sl" }]);
   } else return;
   hero.insertAdjacentHTML("afterend", html);

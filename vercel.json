@@ -79,5 +79,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "copier-dashboard-mu.vercel.app"
+        }
+      ],
+      "destination": "https://copydashboard.vercel.app/:path*",
+      "permanent": false
+    }
   ]
 }

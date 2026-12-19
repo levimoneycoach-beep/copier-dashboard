@@ -6,6 +6,8 @@
 const crypto = require("crypto");
 
 const BASE = "https://public-api.etoro.com";
+const RANK_CACHE = new Map();
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, Math.min(ms, 8000)));
 // With eToro sign-in, each request runs with the signed-in user's access token (see _sso.js and withToken).
 const { AsyncLocalStorage } = require("async_hooks");
 const tokenStore = new AsyncLocalStorage();
@@ -33,6 +35,8 @@ async function get(path, query) {
   if (!res.ok) {
     const err = new Error("eToro API answered " + res.status + " for " + path);
     err.status = res.status;
+    const ra = Number(res.headers.get("retry-after"));
+    if (ra > 0) err.retryAfter = ra * 1000;
     throw err;
   }
   return res.json();
@@ -69,6 +73,7 @@ const { getDividends } = require("./_dividends");
 const PALETTE = ["#2f6fde", "#d9822b", "#7c4dcc", "#0f9d8a", "#c0392b", "#3f8f1f", "#6b4f2a", "#e08a00"];
 const colour = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
 const pick = (o, a, b) => (o[a] !== undefined ? o[a] : o[b]); // the docs show both positionID and positionId casing
+const pickAny = (o, keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
 // Dividends: eToro's totalFees on a position is "overnight fees and dividends charged/paid on the
 // position in USD. Negative amount represents refund." A negative total is a net credit, which
 // is how dividends show up, so the dividend figure is that credit (net of any overnight fees).
@@ -87,29 +92,40 @@ async function buildViewModel() {
     : [{ instrumentDisplayDatas: [] }, { rates: [] }, {}, {}];
   const typeName = {}, industryName = {};
   (typeData.instrumentTypes || []).forEach((t) => { typeName[t.instrumentTypeID] = t.instrumentTypeDescription; });
-  (indData.stocksIndustries || []).forEach((x) => { industryName[x.industryID] = x.industryName; });
+  const indList = indData.stocksIndustries || indData.industries || indData.items || (Array.isArray(indData) ? indData : []);
+  indList.forEach((x) => { const id = pickAny(x, ["industryID", "industryId", "stocksIndustryID", "stocksIndustryId", "id"]); const nm = pickAny(x, ["industryName", "name", "description", "industryDescription"]); if (id !== undefined && nm) industryName[id] = nm; });
+  const stockIndId = (d) => pickAny(d, ["stocksIndustryId", "stocksIndustryID", "industryId", "industryID", "stockIndustryId", "stockIndustryID"]);
   const symById = {}, INS = {};
   (instData.instrumentDisplayDatas || []).forEach((d) => {
     const img = (d.images || [])[0] || {};
     symById[d.instrumentID] = d.symbolFull;
     INS[d.symbolFull] = { n: d.instrumentDisplayName, p: null, c: img.backgroundColor || colour(d.symbolFull), id: d.instrumentID, img: img.uri || "", type: ASSET_TYPES[d.instrumentTypeID] || typeName[d.instrumentTypeID] || "Other",
       // Stocks get their eToro industry; everything else (ETFs, crypto, commodities, currencies) is labelled by its type.
-      sec: d.instrumentTypeID === 5 ? (industryName[d.stocksIndustryId] || "Other") : (ASSET_TYPES[d.instrumentTypeID] || typeName[d.instrumentTypeID] || "Other") };
+      sec: d.instrumentTypeID === 5 ? (industryName[stockIndId(d)] || "Other") : (ASSET_TYPES[d.instrumentTypeID] || typeName[d.instrumentTypeID] || "Other") };
   });
+  { // Diagnostics (field names and counts only, no account data): why stocks may lack a sector.
+    const st = (instData.instrumentDisplayDatas || []).filter((d) => d.instrumentTypeID === 5);
+    const withId = st.filter((d) => stockIndId(d) !== undefined), named = st.filter((d) => industryName[stockIndId(d)]);
+    console.log("sectors: industries listed " + Object.keys(industryName).length + " (list keys: " + Object.keys(indData).join(",") + "; item keys: " + Object.keys(indList[0] || {}).join(",") + "); stocks " + st.length + ", with an industry id " + withId.length + ", named " + named.length + "; stock record keys: " + Object.keys(st[0] || {}).join(","));
+  }
   (rateData.rates || []).forEach((r) => { const s = symById[r.instrumentID]; if (s) INS[s].p = r.lastExecution || r.bid; });
 
   // Investors you copy
   const names = mirrors.map((m) => m.parentUsername).filter(Boolean);
   const people = names.length ? await getPeople(names) : { users: [] };
   // Rankings one investor at a time, with one retry after a short wait when eToro answers 429 (too many requests).
+  // Rankings are public figures, so a good answer is kept for 6 hours (per server instance) and reused.
   const ranks = [];
   for (const n of names) {
+    const hit = RANK_CACHE.get(n.toLowerCase());
+    if (hit && Date.now() - hit.t < 6 * 3600e3) { ranks.push(hit.v); continue; }
     let rk = {};
-    for (let tries = 0; tries < 2; tries++) {
-      try { const r = await getRanking(n); rk = r.data || r || {}; break; }
-      catch (e) { if (e.status === 429 && tries === 0) { await new Promise((ok) => setTimeout(ok, 1200)); continue; } console.error("ranking", e.status || "", e.message.replace(/portfolios\/[^/]+/, "portfolios/{investor}")); break; }
+    for (let tries = 0; tries < 3; tries++) {
+      try { const r = await getRanking(n); rk = r.data || r || {}; RANK_CACHE.set(n.toLowerCase(), { t: Date.now(), v: rk }); break; }
+      catch (e) { if (e.status === 429 && tries < 2) { await sleep(e.retryAfter || (tries + 1) * 1500); continue; } console.error("ranking", e.status || "", e.message.replace(/portfolios\/[^/]+/, "portfolios/{investor}")); break; }
     }
     ranks.push(rk);
+    await sleep(250);
   }
   const INV = {}, kinds = [];
   names.forEach((n, i) => {
@@ -149,13 +165,27 @@ async function buildViewModel() {
       const openUsd = units > 0 && cost > 0 ? cost / units : p.openRate;
       if (sym && units > 0 && cost > 0) { const u = usd[sym] || (usd[sym] = { now: 0, units: 0 }); u.now += cost + (p.isBuy === false ? -pnlNow : pnlNow); u.units += units; }
       if (sym) POS.push([sym, m.parentUsername, fmtDate(p.openDateTime), units, openUsd, pick(p, "positionID", "positionId"), m.mirrorID,
-        typeof p.leverage === "number" ? p.leverage : null, typeof p.isBuy === "boolean" ? p.isBuy : null]);
+        typeof p.leverage === "number" ? p.leverage : null, typeof p.isBuy === "boolean" ? p.isBuy : null,
+        // r[9..11] for the rebuilt value history: amount in USD, open rate in the instrument's own currency, opened (ms)
+        p.amount || 0, p.openRate || null, new Date(p.openDateTime).getTime() || null]);
     });
     const invested = m.initialInvestment + (m.depositSummary || 0) - (m.withdrawalSummary || 0);
     // c[8], c[9]: the same figures eToro's portfolio shows for open positions: amount invested and unrealised P&L (USD).
     COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount,
       Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100]);
   });
+  // The whole account, from the same answer: positions you opened yourself (not in a copy) and cash.
+  const own = cp.positions || [];
+  let ownAmt = 0, ownPnl = 0;
+  own.forEach((p) => { ownAmt += p.amount || 0; ownPnl += (p.unrealizedPnL && p.unrealizedPnL.pnL) || 0; });
+  const ACCT = { ownAmt: Math.round(ownAmt * 100) / 100, ownPnl: Math.round(ownPnl * 100) / 100, own: own.length,
+    cash: typeof cp.credit === "number" ? Math.round(cp.credit * 100) / 100 : null };
+  { // Diagnostics (field names and counts only): where dividends show up.
+    const all = mirrors.flatMap((m) => m.positions || []).concat(own);
+    const fees = all.filter((p) => typeof p.totalFees === "number"), neg = fees.filter((p) => p.totalFees < 0);
+    const feeKeys = [...new Set(all.flatMap((p) => Object.keys(p).filter((k) => /fee|div|tax|interest/i.test(k))))];
+    console.log("dividends: positions " + all.length + ", with totalFees " + fees.length + ", negative " + neg.length + ", positive " + fees.filter((p) => p.totalFees > 0).length + "; fee-like keys: " + feeKeys.join(",") + "; portfolio keys: " + Object.keys(cp).join(",") + "; position keys: " + Object.keys(all[0] || {}).join(","));
+  }
   Object.keys(usd).forEach((s) => { if (INS[s] && usd[s].units > 0) INS[s].p = usd[s].now / usd[s].units; });
 
   // Feed: copied buys opened in the last 7 days. Sells cannot be tied to a copy (no mirrorID in trade history).
@@ -192,13 +222,29 @@ async function buildViewModel() {
     if (d) { DIVS = d; DIVON = true; }
   } catch (e) { /* dividend data is optional */ }
 
-  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON, ACCOUNT: acct() };
+  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON, ACCT, ACCOUNT: acct() };
 }
 
 async function candles(id) {
   const [d, h] = await Promise.all([getCandles(id, "OneDay", 366), getCandles(id, "OneHour", 169)]);
   const closes = (r) => (((r.candles || [])[0] || {}).candles || []).map((c) => c.close);
   return { d: closes(d), h: closes(h) };
+}
+
+/* Daily closes with dates, for rebuilding past values: { id: [[yyyy-mm-dd, close], ...] }. One instrument at a time. */
+async function priceHistory(ids) {
+  const out = {};
+  for (const id of ids) {
+    for (let tries = 0; tries < 3; tries++) {
+      try {
+        const r = await getCandles(id, "OneDay", 366);
+        out[id] = (((r.candles || [])[0] || {}).candles || []).map((c) => [String(c.fromDate).slice(0, 10), c.close]);
+        break;
+      } catch (e) { if (e.status === 429 && tries < 2) { await sleep(e.retryAfter || (tries + 1) * 1500); continue; } console.error("price history", e.status || "", e.message.replace(/instruments\/[^/]+/, "instruments/{id}")); break; }
+    }
+    await sleep(150);
+  }
+  return out;
 }
 
 /* Rows for the daily snapshot (api/snapshot.js): one per copy and one per open copied position. */
@@ -227,4 +273,4 @@ async function snapshotRows(date) {
   return { copies, positions };
 }
 
-module.exports = { enabled, buildViewModel, candles, snapshotRows, withToken };
+module.exports = { enabled, buildViewModel, candles, priceHistory, snapshotRows, withToken };

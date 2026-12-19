@@ -137,7 +137,8 @@ function cdNum(v) { return typeof v === "number" && isFinite(v) ? v : null; }
 function cdImg(u) { return typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : ""; }
 function cdText(s, max) { return typeof s === "string" ? s.slice(0, max || 200) : ""; }
 function cdClean(d) {
-  var out = { INV: {}, INS: {}, POS: [], COPIES: [], FEED: [], CLOSED: { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST: [], DIVS: {}, DIVON: d.DIVON === true };
+  var out = { INV: {}, INS: {}, POS: [], COPIES: [], FEED: [], CLOSED: { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST: [], DIVS: {}, DIVON: d.DIVON === true, ACCT: null };
+  if (d.ACCT && typeof d.ACCT === "object") out.ACCT = { ownAmt: cdNum(d.ACCT.ownAmt), ownPnl: cdNum(d.ACCT.ownPnl), own: cdNum(d.ACCT.own), cash: cdNum(d.ACCT.cash) };
   Object.keys(d.INS || {}).forEach(function (t) {
     var x = d.INS[t]; if (!SYM.test(t)) return;
     out.INS[t] = { n: cdText(x.n, 80) || t, p: cdNum(x.p), c: HEX.test(x.c) ? x.c : "#5b5f66", id: cdNum(x.id), img: cdImg(x.img), type: cdText(x.type, 30) || null, sec: cdText(x.sec, 40) || null };
@@ -152,7 +153,7 @@ function cdClean(d) {
   });
   (d.POS || []).forEach(function (r) {
     if (out.INS[r[0]] && out.INS[r[0]].p !== null && out.INV[r[1]] && cdNum(r[3]) !== null && cdNum(r[4]) !== null)
-      out.POS.push([r[0], r[1], cdText(r[2], 20), r[3], r[4], cdNum(r[5]), cdNum(r[6]), cdNum(r[7]), typeof r[8] === "boolean" ? r[8] : null]);
+      out.POS.push([r[0], r[1], cdText(r[2], 20), r[3], r[4], cdNum(r[5]), cdNum(r[6]), cdNum(r[7]), typeof r[8] === "boolean" ? r[8] : null, cdNum(r[9]), cdNum(r[10]), cdNum(r[11])]);
   });
   (d.FEED || []).forEach(function (f) {
     if (out.INV[f[0]] && out.INS[f[2]] && (f[1] === "bought" || f[1] === "sold"))
@@ -171,7 +172,8 @@ function cdClean(d) {
   });
   return out;
 }
-function cdApply(d) { d = cdClean(d); INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; DIVS = d.DIVS; DIVON = d.DIVON; }
+var ACCT = null;
+function cdApply(d) { d = cdClean(d); ACCT = d.ACCT; INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; DIVS = d.DIVS; DIVON = d.DIVON; }
 function cdJson(url) {
   return fetch(url, { headers: { accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
     if (!r.ok) throw new Error("The server answered " + r.status + " for " + url);
