@@ -1,0 +1,26 @@
+/* Starts the app: load data through the data layer, then draw the page and its graph. */
+(function () {
+  // Whole table rows are clickable. Only internal addresses are followed.
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("a,button")) return;
+    var tr = e.target.closest("tr[data-href]"), href = tr && tr.getAttribute("data-href");
+    if (href && href.charAt(0) === "/" && href.charAt(1) !== "/") location.href = href;
+  });
+  // Trade history filters: change the address and redraw, without leaving the page.
+  document.addEventListener("change", function (e) {
+    var f = e.target.getAttribute && e.target.getAttribute("data-filter");
+    if (!f || location.pathname.replace(/\/$/, "") !== "/history") return;
+    var q = new URLSearchParams(location.search);
+    if (e.target.value) q.set(f, e.target.value); else q.delete(f);
+    history.replaceState(null, "", "/history" + (q.toString() ? "?" + q.toString() : ""));
+    draw();
+  });
+  function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Trade history · Copier Dashboard"; }
+  CD.load().then(function () {
+    if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
+    draw();
+    addCharts();
+  }).catch(function (err) {
+    document.getElementById("view").innerHTML = '<h1>Your data could not be loaded</h1><p class="lede">' + esc(err && err.message ? err.message : String(err)) + "</p>";
+  });
+})();

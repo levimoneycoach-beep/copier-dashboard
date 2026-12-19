@@ -1,0 +1,234 @@
+/* Copier Dashboard: page rendering. Data comes from the data layer in data.js (CD.load). */
+
+function money(v, d) {
+  if (v === null || v === undefined || isNaN(v)) return "n/a";
+  d = d === undefined ? 2 : d;
+  var s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (v < 0 ? "-$" : "$") + s;
+}
+function signed(v) { return (v >= 0 ? "+" : "-") + money(Math.abs(v)); }
+function num(v) { return v === null || v === undefined ? "n/a" : Number(v).toLocaleString("en-US"); }
+function pct(v) { if (v === null || v === undefined || isNaN(v)) return "n/a"; return (v >= 0 ? "+" : "") + v.toFixed(1) + "%"; }
+function units(u) { return u < 1 ? u.toFixed(4) : u.toFixed(2); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function initials(n) { var m = n.replace(/[^A-Za-z]/g, " ").trim().split(/\s+/); var s = n.match(/[A-Z]/g) || [n[0]]; return (s[0] + (s[1] || "")).toUpperCase(); }
+function avatar(n) { var i = INV[n]; return i.img ? '<img class="av" src="' + esc(i.img) + '" alt="">' : '<span class="av" style="background:' + i.c + '" title="' + esc(n) + '">' + initials(n) + "</span>"; }
+function ilink(n) { return "/investor?u=" + encodeURIComponent(n); }
+function person(n, extra) { return '<a class="who" href="' + ilink(n) + '">' + avatar(n) + '<span><span class="inv">' + esc(n) + "</span>" + (extra || "") + "</span></a>"; }
+function badge(t) { return '<span class="tk" style="background:' + INS[t].c + '">' + t.slice(0, 1) + "</span>"; }
+function pill(v, txt) { return '<span class="pill ' + (v >= 0 ? "pos" : "neg") + '">' + txt + "</span>"; }
+
+function holdings() {
+  var h = {};
+  POS.forEach(function (r) {
+    var t = r[0], x = h[t] || (h[t] = { t: t, u: 0, cost: 0, inv: [] });
+    x.u += r[3]; x.cost += r[3] * r[4];
+    if (x.inv.indexOf(r[1]) < 0) x.inv.push(r[1]);
+  });
+  return Object.keys(h).map(function (t) {
+    var x = h[t], p = INS[t].p; x.avg = x.cost / x.u; x.val = x.u * p; x.pl = x.val - x.cost; x.plp = x.pl / x.cost * 100; return x;
+  }).sort(function (a, b) { return b.val - a.val; });
+}
+
+function feedList(items) {
+  return '<ul class="feed">' + items.map(function (f) {
+    return "<li>" + '<a href="' + ilink(f[0]) + '">' + avatar(f[0]) + '</a><div class="what"><div class="who2"><a href="' + ilink(f[0]) + '">' + esc(f[0]) + '</a> <span class="act ' + (f[1] === "bought" ? "buy" : "sell") + '">' + f[1] + "</span> " +
+      '<a href="/instrument?s=' + f[2] + '">' + f[2] + "</a>" + (f[3] ? ' <span class="tag ' + (f[3] === "Stop loss" ? "sl" : "tp") + '">' + f[3] + "</span>" : "") +
+      '</div><div class="sub2">' + esc(INS[f[2]].n) + " · " + esc(f[4]) + '</div></div><div class="when">' + esc(f[5]) + "</div></li>";
+  }).join("") + "</ul>";
+}
+function copyOf(n) { for (var i = 0; i < COPIES.length; i++) if (COPIES[i][0] === n) return COPIES[i]; }
+function slInfo(c) { var slv = c[7] !== null && c[7] !== undefined ? c[7] : c[1] * (1 - c[3] / 100), room = c[2] - slv; return { slv: slv, room: room, pct: room / c[2] * 100 }; }
+
+function renderHome() {
+  var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
+  var inv = 0, val = 0, div = 0;
+  COPIES.forEach(function (c) { inv += c[1]; val += c[2]; div = (div === null || c[5] === null) ? null : div + c[5]; });
+  var pl = val - inv;
+  var alloc = H.map(function (x) { return '<i style="width:' + (x.val / tot * 100).toFixed(2) + "%;background:" + INS[x.t].c + '" title="' + x.t + '"></i>'; }).join("");
+  var legend = H.map(function (x) { return '<span><b style="background:' + INS[x.t].c + '"></b>' + x.t + " " + (x.val / tot * 100).toFixed(0) + "%</span>"; }).join("");
+  var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
+    '</p><p class="sub"><span class="gain">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> on " + money(inv, 0) + " invested</p></div>" +
+    '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
+    '</b></div><div><span>Dividends on open positions</span><b class="gold">' + money(div) + '</b></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
+    '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div></section>";
+
+  out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
+    " Pro Investors. Click any instrument to see every position.</p></div>" +
+    '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L</th><th></th></tr></thead><tbody>';
+  H.forEach(function (x) {
+    var href = "/instrument?s=" + x.t;
+    out += '<tr class="link" data-href="' + href + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
+      '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span class="hide-sm">' + esc(INS[x.t].n) + ' held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span><span class="only-sm">Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
+      '<span class="units only-sm">' + units(x.u) + ' units · avg ' + money(x.avg) + '</span></span></a></td>' +
+      '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
+      '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc"><span class="lbl">P&amp;L</span>' + pill(x.pl, signed(x.pl)) + '<span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + ' return' +
+      '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
+  });
+  out += "</tbody></table></section>";
+
+  out += '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>Click an investor to see your copy position</p></div>' +
+    '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Invested</th><th>Value</th><th class="hide-sm">Return</th><th class="hide-sm">Dividends</th><th></th></tr></thead><tbody>';
+  COPIES.forEach(function (c) {
+    var r = (c[2] - c[1]) / c[1] * 100, href = ilink(c[0]);
+    out += '<tr class="link" data-href="' + href + '"><td>' + person(c[0], '<span class="nm">' + esc(INV[c[0]].style) + "</span>") + '</td><td class="hide-sm">' + money(c[1], 0) + "</td><td>" + money(c[2]) +
+      '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm gold">' + money(c[5]) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View copy position </span>&rsaquo;</a></td></tr>';
+  });
+  out += "</tbody></table></section>";
+
+  var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
+  out += '<div class="cols"><section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4)) + "</section>" +
+    '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
+    '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="up">' + signed(CLOSED.tp[1]) + '</em></div>' +
+    '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="down">' + signed(CLOSED.sl[1]) + '</em></div>' +
+    '<div><b>' + CLOSED.other[0] + '</b><span>Other closes</span><em class="' + (CLOSED.other[1] >= 0 ? "up" : "down") + '">' + signed(CLOSED.other[1]) + "</em></div></div>" +
+    '<div class="net ' + (net >= 0 ? "pos" : "neg") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div></section></div>";
+  return out;
+}
+
+function renderInstrument(t) {
+  if (!INS[t]) return '<h1>Not found</h1><p class="lede">That instrument is not in your copy positions. <a href="/">Back to Home</a></p>';
+  var I = INS[t], rows = POS.filter(function (r) { return r[0] === t; });
+  var u = 0, cost = 0, by = {};
+  rows.forEach(function (r) {
+    u += r[3]; cost += r[3] * r[4];
+    var b = by[r[1]] || (by[r[1]] = { u: 0, cost: 0, n: 0 }); b.u += r[3]; b.cost += r[3] * r[4]; b.n++;
+  });
+  var val = u * I.p, pl = val - cost, win = rows.filter(function (r) { return I.p >= r[4]; }).length, nInv = Object.keys(by).length;
+  var out = '<p class="crumb"><a href="/">Home</a> / ' + t + "</p>" +
+    '<section class="hero"><a class="btn ext" href="' + esc(CD.links.market(t)) + '" target="_blank" rel="noopener noreferrer">' + t + ' on eToro &#8599;</a><div class="hero-main"><p class="label"><span class="tkbig" style="background:' + I.c + '">' + t.slice(0, 1) + "</span>" + t + " · " + esc(I.n) +
+    '</p><p class="big">' + money(val) + '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / cost * 100) + ")</span> across all your copy positions</p></div>" +
+    '<div class="stats"><div><span>Total units</span><b>' + units(u) + "</b></div><div><span>Avg buy</span><b>" + money(cost / u) + "</b></div><div><span>Price now</span><b>" + money(I.p) +
+    "</b></div><div><span>Positions in profit</span><b>" + win + " of " + rows.length + "</b></div></div></section>";
+  out += '<section class="sec"><div class="sechead"><h2>' + esc(I.n) + " held by " + nInv + (nInv > 1 ? " investors" : " investor") + '</h2><p>Your share of ' + t + ' in each copy position</p></div><div class="cards">';
+  Object.keys(by).forEach(function (n) {
+    var b = by[n], v = b.u * I.p, p = v - b.cost;
+    out += '<div class="card" style="border-top-color:' + INV[n].c + '">' + person(n) +
+      '<p class="cv">' + money(v) + "</p><p>" + pill(p, signed(p) + " " + pct(p / b.cost * 100)) + '</p><p class="cm">' + units(b.u) + " units · avg " + money(b.cost / b.u) + " · " + b.n + (b.n > 1 ? " positions" : " position") + "</p></div>";
+  });
+  out += "</div></section>";
+  out += '<section class="sec"><div class="sechead"><h2>All your ' + t + ' positions</h2><p>Every open position across your copy positions</p></div>' + EDIT_NOTE + posTable(rows, true);
+  return out + "</section>";
+}
+
+var EDIT_NOTE = '<p class="editnote">Copier Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
+/* Where "Manage position" goes. eToro documents no link to one position or one copy position, so this opens
+   the portfolio. Swap in the deep link here once its pattern is confirmed: r = [symbol, username,
+   opened, units, openRate, positionID, mirrorID]. */
+function manageLink(r) { return CD.links.portfolio(); }
+function posTable(rows, showInv) {
+  var out = '<table><thead><tr><th>' + (showInv ? "Investor" : "Instrument") + '</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L</th></tr></thead><tbody>';
+  rows.slice().sort(function (a, b) { return (INS[b[0]].p - b[4]) * b[3] - (INS[a[0]].p - a[4]) * a[3]; }).forEach(function (r) {
+    var p0 = INS[r[0]].p, v = r[3] * p0, p = v - r[3] * r[4];
+    var sub = '<span class="nm only-sm">Opened ' + esc(r[2]) + " at " + money(r[4]) + "</span>";
+    var first = showInv ? person(r[1], sub) : '<a class="ins" href="/instrument?s=' + r[0] + '">' + badge(r[0]) + '<span><span class="title"><span class="sym">' + r[0] + "</span> " + esc(INS[r[0]].n) + "</span>" + sub + "</span></a>";
+    var acts = '<span class="acts"><a href="' + esc(manageLink(r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this position in your eToro portfolio">Manage position &#8599;</a></span>';
+    out += "<tr><td>" + first + acts + '</td><td class="hide-sm">' + esc(r[2]) + "</td><td>" + units(r[3]) + '</td><td class="hide-sm">' + money(r[4]) + '</td><td class="hide-sm">' + money(v) + "</td><td>" + pill(p, signed(p)) +
+      '<span class="pp ' + (p >= 0 ? "up" : "down") + '">' + pct(p / (r[3] * r[4]) * 100) + " return</span></td></tr>";
+  });
+  return out + "</tbody></table>";
+}
+
+function renderInvestor(n) {
+  var c = copyOf(n);
+  if (!c) return '<h1>Not found</h1><p class="lede">You have no copy position with that investor. <a href="/pro-investors">Back to Your Pro Investors</a></p>';
+  var i = INV[n], r = (c[2] - c[1]) / c[1] * 100, sl = slInfo(c);
+  var prof = CD.source === "etoro" ? '<a class="btn" href="' + esc(CD.links.profile(n)) + '" target="_blank" rel="noopener noreferrer">View eToro profile &rsaquo;</a>' :
+    '<span class="btn off" title="Sample names are made up, so this opens their eToro profile only once real data is connected">View eToro profile &rsaquo;</span>';
+  var out = '<p class="crumb"><a href="/pro-investors">Your Pro Investors</a> / ' + esc(n) + "</p>" +
+    '<section class="hero"><div class="phead">' + avatar(n) + '<div><p class="pname">' + esc(n) + '</p><p class="pstyle">' + esc(i.style) + "</p></div>" + prof + "</div>" +
+    '<p class="manage"><a href="' + esc(CD.links.portfolio()) + '" target="_blank" rel="noopener noreferrer">Manage this copy position in your eToro portfolio &#8599;</a></p>' +
+    '<p class="label" style="margin-top:18px">Your copy position is worth</p><p class="big">' + money(c[2]) + '</p><p class="sub"><span class="' + (r >= 0 ? "gain" : "loss") + '">' + signed(c[2] - c[1]) + " (" + pct(r) + ")</span> on " + money(c[1], 0) + " invested</p>" +
+    '<div class="stats"><div><span>Dividends on open positions</span><b class="gold">' + money(c[5]) + "</b></div><div><span>Copiers</span><b>" + num(i.copiers) + "</b></div><div><span>Their return this year</span><b>" + pct(i.yr) +
+    "</b></div><div><span>Risk score</span><b>" + num(i.risk) + "</b></div></div></section>";
+  out += '<section class="sec"><div class="sechead"><h2>Your copy stop-loss</h2><p>How far your copy position is from the stop-loss you set</p></div><div class="slbox">' +
+    '<p class="slmain">Your copy position can fall <b>' + money(sl.room) + " (" + sl.pct.toFixed(1) + "%)</b> before it reaches your copy stop-loss.</p>" +
+    '<div class="slbar"><span class="slfill" style="width:' + Math.min(100, sl.pct) + '%"></span></div>' +
+    '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + c[3] + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
+  out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + posTable(POS.filter(function (p) { return p[1] === n; }), false) + "</section>";
+  var mine = FEED.filter(function (f) { return f[0] === n; });
+  if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Recent changes</h2></div>' + feedList(mine) + "</section>";
+  return out;
+}
+
+function renderChanges() {
+  var out = '<h1>Changes</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>', day = null, grp = [];
+  FEED.concat([[null]]).forEach(function (f) {
+    if (f[0] === null || f[6] !== day) { if (grp.length) out += '<p class="day">' + esc(day) + "</p>" + feedList(grp); grp = []; day = f[6]; }
+    if (f[0] !== null) grp.push(f);
+  });
+  return '<section class="sec">' + out + "</section>";
+}
+
+function renderPros() {
+  var out = '<h1>Your Pro Investors</h1><p class="lede">The investors you copy, with the same facts for each one. Click one to see your copy position, what it holds and how far it is from your copy stop-loss.</p>' +
+    '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Risk score</th><th>Copiers</th><th class="hide-sm">Return this year</th><th></th></tr></thead><tbody>';
+  COPIES.forEach(function (c) {
+    var n = c[0], i = INV[n], href = ilink(n);
+    out += '<tr class="link" data-href="' + href + '"><td>' + person(n, '<span class="nm">' + esc(i.style) + "</span>") + '</td><td class="hide-sm">' + num(i.risk) + "</td><td>" + num(i.copiers) +
+      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : i.chg ? (i.chg > 0 ? "+" : "") + i.chg + " this week" : "No change") + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
+  });
+  return '<section class="sec">' + out + "</tbody></table></section>";
+}
+
+var FAQ = [
+  ["dashboard", "About Copier Dashboard", [
+    ["What is Copier Dashboard?", "A read-only view of all your eToro copy positions in one place: everything you hold across your Pro Investors, what they bought and sold, your closed trades, dividends and how far each copy position is from your copy stop-loss."],
+    ["Where does this data come from?", "Right now it shows sample data. Every number, name and trade is made up, and the investor pictures are placeholders. Once it is connected to eToro's Public API, it shows your real copy positions, each investor's own picture and a button to their eToro profile. Your API keys stay on the server and are never sent to your browser."],
+    ["Can it place, change or close trades?", "No. It never opens, closes or changes a trade or a copy position. Anything you want to change, you do in eToro."],
+    ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copier Dashboard itself never does either."],
+    ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copier Dashboard is not endorsed by eToro."]
+  ]],
+  ["basics", "Copying basics", [
+    ["Who can I copy?", "eToro only lets you copy Popular Investors."],
+    ["How much do I need to copy someone?", "eToro's minimum is $200 per investor and the maximum is $2,000,000 per investor. Each copied position must be at least $0.50."],
+    ["How many investors can I copy?", "Up to 100 at the same time."],
+    ["What happens when I start copying?", "Your copy position opens positions that match the investor's current portfolio, all at the same time. After that, their new trades, stop losses, take profits and closes are copied into your account."],
+    ["How big is each copied trade?", "Trades are sized by share of equity. If the investor puts 10% of their realised equity into a trade, your copy position puts 10% of its realised equity into it. Realised equity is cash plus invested funds."],
+    ["What if they trade while the market is closed?", "The trade is placed as a market order and opens at the first available price when the market reopens."],
+    ["Why does a new copy position start with a small loss?", "eToro explains this as the spread, the gap between the buy and sell price, which every newly opened position starts with."]
+  ]],
+  ["stoploss", "Copy stop-loss", [
+    ["What is a copy stop-loss?", "A stop-loss for the whole copy position, set as a percentage of the amount you invested. If your copy position falls to that level, eToro closes every position in it and returns what is left to your cash balance."],
+    ["What is the default, and can I change it?", "The default is 40% of the amount invested. You can set it anywhere from 5% to 95%, but not so tight that it would trigger straight away."],
+    ["What happens when I add or remove funds?", "eToro recalculates the copy stop-loss as a percentage of the new copy position amount."],
+    ["How do I spot trades closed by it?", "In your eToro history they are marked CSL."],
+    ["What does the stop-loss part of an investor page show?", "How much your copy position could fall, in dollars and percent, before it reaches your copy stop-loss. For example, $8,000 invested with a 40% copy stop-loss has its stop-loss at $4,800."]
+  ]],
+  ["manage", "Managing a copy position", [
+    ["Can I add or remove money?", "Yes. You can add funds at any time. You can remove funds as long as the copy position keeps eToro's minimum. Money you remove goes back to your cash balance."],
+    ["What is a reallocation?", "When you add or remove funds, resume a paused copy position, or the investor deposits or withdraws, eToro rebalances your copy position. Positions may open or close, and profits or losses may be realised. It can take up to 7 business days, and during it you cannot add or remove funds, close single positions or pause the copy position."],
+    ["What does pausing a copy position do?", "No new trades are opened, but existing positions still follow the investor's stop losses, take profits and closes. You can resume any time."],
+    ["Can I close just one copied trade?", "Yes, you can close a single position without closing the whole copy position."],
+    ["How do I stop copying?", "In the copy position's settings choose Stop copying. Sell All closes the whole copy position. Keep All moves the positions into your own portfolio, where you manage them yourself."]
+  ]],
+  ["reading", "Reading this dashboard", [
+    ["What does Everything you hold add up?", "Every open position in every copy position, added up per instrument. If three investors you copy hold Nvidia, you see one row, Nvidia held by 3 investors, with your total units, blended average buy price and total profit. Click it to see each position."],
+    ["What is in Closed trades this month?", "How many trades closed by take profit, by stop loss and in other ways, the profit or loss from each group, and the net of all of them."],
+    ["How are dividends counted?", "eToro pays dividends as a credit in a position's overnight fees. With real data, Copier Dashboard adds up those credits on your open copied positions. In sample mode the figures are made up."]
+  ]]
+];
+
+function renderFaq() {
+  var out = '<section class="sec"><h1>FAQ</h1><p class="lede">Pick a section, then open a question. Copying rules come from eToro\'s CopyTrader page.</p><nav class="faqnav">' +
+    FAQ.map(function (g) { return '<a href="#' + g[0] + '">' + esc(g[1]) + "</a>"; }).join("") + "</nav>";
+  FAQ.forEach(function (g) {
+    out += '<div class="faqsec" id="' + g[0] + '"><h2>' + esc(g[1]) + "</h2>" + g[2].map(function (q) { return "<details><summary>" + esc(q[0]) + "</summary><p>" + esc(q[1]) + "</p></details>"; }).join("") + "</div>";
+  });
+  return out + "</section>";
+}
+
+var VIEWS = { "": renderHome, changes: renderChanges, "pro-investors": renderPros, faq: renderFaq };
+/* Renders the page for the current address. Called by main.js once the data layer has loaded. */
+function renderPage() {
+  var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), m = document.getElementById("view"), q = new URLSearchParams(location.search), html, title = "";
+  if (VIEWS[path]) { html = VIEWS[path](); title = { "": "Home", changes: "Changes", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path]; }
+  else if (path === "instrument") { var s = (q.get("s") || "").toUpperCase().slice(0, 20); html = renderInstrument(s); title = INS[s] ? s : "Not found"; }
+  else if (path === "investor") { var u = (q.get("u") || "").slice(0, 40); html = renderInvestor(u); title = copyOf(u) ? u : "Not found"; }
+  else { html = '<h1>Not found</h1><p class="lede"><a href="/">Back to Home</a></p>'; title = "Not found"; }
+  m.innerHTML = html;
+  document.title = title + " · Copier Dashboard";
+  var navPath = path === "investor" ? "pro-investors" : path === "instrument" ? "" : path;
+  Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = a.getAttribute("href") === "/" + navPath ? "on" : ""; });
+  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+}
