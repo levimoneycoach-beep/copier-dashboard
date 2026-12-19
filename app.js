@@ -47,7 +47,8 @@ function renderHome() {
   var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
   var inv = 0, val = 0, div = 0;
   COPIES.forEach(function (c) { inv += c[1]; val += c[2]; div = (div === null || c[5] === null) ? null : div + c[5]; });
-  var pl = val - inv;
+  var pl = val - inv, oa = 0, op = 0, hasOpen = false;
+  COPIES.forEach(function (c) { if (c[8] !== null && c[8] !== undefined) { hasOpen = true; oa += c[8]; op += c[9] || 0; } });
   /* Allocation bar: the 8 biggest holdings, then everything else as "Other". */
   var top = H.slice(0, 8), restVal = H.slice(8).reduce(function (s, x) { return s + x.val; }, 0);
   var bars = top.map(function (x) { return { k: x.t, v: x.val, c: INS[x.t].c }; }).concat(restVal > 0 ? [{ k: "Other (" + (H.length - 8) + ")", v: restVal, c: "#9aa0a6" }] : []);
@@ -55,7 +56,8 @@ function renderHome() {
   var legend = bars.map(function (x) { return '<span><b style="background:' + x.c + '"></b>' + esc(x.k) + " " + (x.v / tot * 100).toFixed(0) + "%</span>"; }).join("");
 
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
-    '</p><p class="sub"><span class="gain">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time on " + money(inv, 0) + " invested</p></div>" +
+    '</p><p class="sub"><span class="gain">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time on " + money(inv, 0) + " invested</p>" +
+    (hasOpen ? '<p class="sub2x">Open positions, as eToro shows them: ' + money(oa) + ' invested, <span class="' + (op >= 0 ? "gain" : "loss") + '">' + signed(op) + " (" + pct(op / oa * 100) + ")</span> profit/loss</p>" : "") + "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
     '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">So far, on positions you still hold</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
     '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div></section>";

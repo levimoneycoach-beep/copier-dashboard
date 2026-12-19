@@ -12,7 +12,7 @@
    INV[username]  = { c: colour, style, risk, copiers, chg, yr, img, profile }
    INS[symbol]    = { n: name, p: current price, c: colour, id: eToro instrumentID, img, type: asset type, sec: sector }
    POS[]          = [symbol, username, opened, units, openRate, positionID, mirrorID, leverage, isBuy]
-   COPIES[]       = [username, invested, current value, copy stop-loss %, open positions, dividends, mirrorID, stop-loss amount]
+   COPIES[]       = [username, invested, current value, copy stop-loss %, open positions, dividends, mirrorID, stop-loss amount, open amount $, open P&L $]
    FEED[]         = [username, "bought"|"sold", symbol, tag, size, time, day]
    CLOSED         = { tp: [count, $], sl: [count, $], other: [count, $] }
    HIST           = [[date YYYY-MM-DD, investor, "open"|"close", symbol, units, price, amount $, P&L $ or null, reason]]
@@ -148,7 +148,7 @@ function cdClean(d) {
   });
   (d.COPIES || []).forEach(function (c) {
     if (out.INV[c[0]] && cdNum(c[1]) !== null && cdNum(c[2]) !== null)
-      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7])]);
+      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7]), cdNum(c[8]), cdNum(c[9])]);
   });
   (d.POS || []).forEach(function (r) {
     if (out.INS[r[0]] && out.INS[r[0]].p !== null && out.INV[r[1]] && cdNum(r[3]) !== null && cdNum(r[4]) !== null)

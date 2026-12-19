@@ -83,7 +83,7 @@ async function buildViewModel() {
   // Instruments held inside copies
   const instIds = [...new Set(mirrors.flatMap((m) => (m.positions || []).map((p) => pick(p, "instrumentID", "instrumentId"))))];
   const [instData, rateData, typeData, indData] = instIds.length
-    ? await Promise.all([getInstruments(instIds), getRates(instIds), getInstrumentTypes().catch(() => ({})), getIndustries().catch(() => ({}))])
+    ? await Promise.all([getInstruments(instIds), getRates(instIds), getInstrumentTypes().catch((e) => { console.error("instrument types", e.status || "", e.message); return {}; }), getIndustries().catch((e) => { console.error("stocks industries", e.status || "", e.message); return {}; })])
     : [{ instrumentDisplayDatas: [] }, { rates: [] }, {}, {}];
   const typeName = {}, industryName = {};
   (typeData.instrumentTypes || []).forEach((t) => { typeName[t.instrumentTypeID] = t.instrumentTypeDescription; });
@@ -101,7 +101,16 @@ async function buildViewModel() {
   // Investors you copy
   const names = mirrors.map((m) => m.parentUsername).filter(Boolean);
   const people = names.length ? await getPeople(names) : { users: [] };
-  const ranks = await Promise.all(names.map((n) => getRanking(n).then((r) => r.data || {}).catch(() => ({}))));
+  // Rankings one investor at a time, with one retry after a short wait when eToro answers 429 (too many requests).
+  const ranks = [];
+  for (const n of names) {
+    let rk = {};
+    for (let tries = 0; tries < 2; tries++) {
+      try { const r = await getRanking(n); rk = r.data || r || {}; break; }
+      catch (e) { if (e.status === 429 && tries === 0) { await new Promise((ok) => setTimeout(ok, 1200)); continue; } console.error("ranking", e.status || "", e.message.replace(/portfolios\/[^/]+/, "portfolios/{investor}")); break; }
+    }
+    ranks.push(rk);
+  }
   const INV = {};
   names.forEach((n, i) => {
     const u = (people.users || []).find((x) => String(x.username).toLowerCase() === n.toLowerCase()) || {};
@@ -124,12 +133,12 @@ async function buildViewModel() {
      USD price now = (amount x leverage +/- unrealised P&L) / units, averaged per instrument. */
   const POS = [], COPIES = [], usd = {};
   mirrors.forEach((m) => {
-    let open = 0, div = 0;
+    let open = 0, div = 0, openAmt = 0, openPnl = 0;
     (m.positions || []).forEach((p) => {
       div += credit(p);
       const sym = symById[pick(p, "instrumentID", "instrumentId")];
       const pnlNow = (p.unrealizedPnL && p.unrealizedPnL.pnL) || 0;
-      open += (p.amount || 0) + pnlNow;
+      open += (p.amount || 0) + pnlNow; openAmt += p.amount || 0; openPnl += pnlNow;
       const lev = typeof p.leverage === "number" && p.leverage > 0 ? p.leverage : 1, units = p.units || 0, cost = (p.amount || 0) * lev;
       const openUsd = units > 0 && cost > 0 ? cost / units : p.openRate;
       if (sym && units > 0 && cost > 0) { const u = usd[sym] || (usd[sym] = { now: 0, units: 0 }); u.now += cost + (p.isBuy === false ? -pnlNow : pnlNow); u.units += units; }
@@ -137,7 +146,9 @@ async function buildViewModel() {
         typeof p.leverage === "number" ? p.leverage : null, typeof p.isBuy === "boolean" ? p.isBuy : null]);
     });
     const invested = m.initialInvestment + (m.depositSummary || 0) - (m.withdrawalSummary || 0);
-    COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount]);
+    // c[8], c[9]: the same figures eToro's portfolio shows for open positions: amount invested and unrealised P&L (USD).
+    COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount,
+      Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100]);
   });
   Object.keys(usd).forEach((s) => { if (INS[s] && usd[s].units > 0) INS[s].p = usd[s].now / usd[s].units; });
 

@@ -32,3 +32,4 @@ tr.xtra{display:none}
 .showall button{background:#fff;border:1px solid var(--line);padding:8px 14px;font-weight:600;cursor:pointer;font:inherit}
 .sec{overflow-x:auto}
 main{min-width:0}
+.sub2x{font-size:13px;color:var(--muted);margin:6px 0 0}
