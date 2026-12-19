@@ -89,8 +89,33 @@ function cdAuthBar() {
     if (!cfg || !cfg.sso) return;
     var main = document.querySelector("main"), bar = document.createElement("p");
     bar.className = "authbar";
-    bar.innerHTML = cfg.signedIn ? 'Signed in with eToro. <a href="/api/auth/logout">Sign out</a>' :
+    var acc = CD.account || "real", sw = function (a, label) { return a === acc ? "<b>" + label + "</b>" : '<a href="#" data-account="' + a + '">' + label + "</a>"; };
+    bar.innerHTML = cfg.signedIn ? (acc === "demo" ? '<span class="demotag">Demo account: virtual money, not real</span> ' : "") +
+      'Showing your ' + sw("real", "Real") + " / " + sw("demo", "Demo") + ' account. Signed in with eToro. <a href="/api/auth/logout">Sign out</a>' :
       (/[?&]signin=failed/.test(location.search) ? "Sign-in did not finish. " : "") + 'This is sample data. <a class="authbtn" href="/api/auth/login">Sign in with eToro</a> to see your own copy positions.';
     if (main) main.insertBefore(bar, main.firstChild);
   }).catch(function () {});
 }
+
+/* Real / Demo switch: the choice is kept in this browser, and the portfolio is asked for that account.
+   With no choice yet, the server shows the real account, or the demo one if only it has copy positions. */
+(function () {
+  var baseJson = cdJson;
+  cdJson = function (url) {
+    if (url.indexOf("/api/portfolio") === 0) {
+      var pick = ""; try { pick = localStorage.getItem("cd_account") || ""; } catch (e) {}
+      return baseJson("/api/portfolio?account=" + (pick === "real" || pick === "demo" ? pick : "auto")).then(function (d) {
+        CD.account = d && d.ACCOUNT === "demo" ? "demo" : "real"; return d;
+      });
+    }
+    if (url.indexOf("/api/candles") === 0 && CD.account === "demo") url += "&account=demo";
+    return baseJson(url);
+  };
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-account]");
+    if (!a) return;
+    e.preventDefault();
+    try { localStorage.setItem("cd_account", a.getAttribute("data-account")); } catch (x) {}
+    location.reload();
+  });
+})();

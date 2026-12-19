@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const ISSUER = "https://www.etoro.com";
 // eToro Builders offers no "openid" scope, so only the read-only API scope is asked for. If an ID token
 // comes back anyway it is checked; otherwise the user's id (sub) comes from the access token or UserInfo.
-const SCOPES = "etoro-public:real:read";
+const SCOPES = "etoro-public:real:read etoro-public:demo:read";
 const REDIRECT_PATH = "/api/auth/callback";
 const SESSION = "cd_s", TX = "cd_tx", MAX_CHUNKS = 4, CHUNK = 3800;
 

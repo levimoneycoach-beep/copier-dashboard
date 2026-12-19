@@ -9,7 +9,9 @@ const BASE = "https://public-api.etoro.com";
 // With eToro sign-in, each request runs with the signed-in user's access token (see _sso.js and withToken).
 const { AsyncLocalStorage } = require("async_hooks");
 const tokenStore = new AsyncLocalStorage();
-const withToken = (token, fn) => tokenStore.run({ token }, fn);
+const withToken = (token, fn, account) => tokenStore.run({ token, account: account === "demo" ? "demo" : "real" }, fn);
+// Which eToro account is read: "real" (default) or "demo" (virtual money), chosen per request with withToken.
+const acct = () => { const s = tokenStore.getStore(); return s && s.account === "demo" ? "demo" : "real"; };
 
 /* Real data needs all four settings. PROTECTION_CONFIRMED=yes is a deliberate second switch:
    set it only after the site is behind a sign-in (Vercel Deployment Protection or company SSO),
@@ -38,7 +40,7 @@ async function get(path, query) {
 
 /* ---- Endpoints used (all GET) ---- */
 // Account PnL and portfolio details: clientPortfolio.mirrors[] and their positions[]
-const getPortfolio = () => get("/api/v1/trading/info/real/pnl");
+const getPortfolio = () => get("/api/v1/trading/info/" + acct() + "/pnl");
 // Asset type from instrumentTypeID, and sector from stocksIndustryId. Names come from eToro's own lookup
 // endpoints; ASSET_TYPES is the fallback if the type list can't be read.
 const ASSET_TYPES = { 1: "Currencies", 2: "Commodities", 4: "Indices", 5: "Stocks", 6: "ETFs", 10: "Crypto" };
@@ -55,7 +57,7 @@ const getPeople = (usernames) => get("/api/v1/user-info/people", { usernames: us
 // Ranking row for one investor: data.copiers, data.riskScore, data.gain (fraction, period CurrYear)
 const getRanking = (username) => get("/api/v2/portfolios/" + encodeURIComponent(username) + "/rankings", { period: "CurrYear" });
 // Closed trades since minDate (under 1 year): netProfit, closeRate, closeTimestamp, takeProfitRate, stopLossRate, isBuy, instrumentId
-const getTradeHistory = (minDate) => get("/api/v1/trading/info/trade/history", { minDate: minDate, pageSize: 500 });
+const getTradeHistory = (minDate) => get(acct() === "demo" ? "/api/v1/trading/info/demo/trade/history" : "/api/v1/trading/info/trade/history", { minDate: minDate, pageSize: 500 });
 // Candles: candles[0].candles[] (fromDate, close)
 const getCandles = (id, interval, count) =>
   get("/api/v1/market-data/instruments/" + encodeURIComponent(id) + "/history/candles/asc/" + interval + "/" + count);
@@ -166,7 +168,7 @@ async function buildViewModel() {
     if (d) { DIVS = d; DIVON = true; }
   } catch (e) { /* dividend data is optional */ }
 
-  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON };
+  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON, ACCOUNT: acct() };
 }
 
 async function candles(id) {

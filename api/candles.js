@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
     if (sso.ssoEnabled()) {
       const token = await sso.accessToken(req, res);
       if (!token) return res.status(401).json({ error: "Sign in with eToro" });
-      return res.status(200).json(await withToken(token, () => candles(id)));
+      return res.status(200).json(await withToken(token, () => candles(id), req.query.account === "demo" ? "demo" : "real"));
     }
     if (!enabled()) return res.status(404).json({ error: "Real data is not switched on" });
     res.status(200).json(await candles(id));
