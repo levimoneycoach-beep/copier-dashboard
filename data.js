@@ -161,7 +161,7 @@ function cdClean(d) {
   });
   ["tp", "sl", "other"].forEach(function (k) { var x = (d.CLOSED || {})[k] || []; out.CLOSED[k] = [cdNum(x[0]) || 0, cdNum(x[1]) || 0]; });
   (d.HIST || []).forEach(function (h) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(h[0]) && out.INV[h[1]] && (h[2] === "open" || h[2] === "close") && out.INS[h[3]] && cdNum(h[4]) !== null && cdNum(h[5]) !== null && cdNum(h[6]) !== null)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(h[0]) && (out.INV[h[1]] || (h[2] === "close" && h[1] === null)) && (h[2] === "open" || h[2] === "close") && out.INS[h[3]] && cdNum(h[4]) !== null && cdNum(h[5]) !== null && cdNum(h[6]) !== null)
       out.HIST.push([h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[2] === "close" ? cdNum(h[7]) : null, h[8] === "Take profit" || h[8] === "Stop loss" ? h[8] : ""]);
   });
   var DAY = /^\d{4}-\d{2}-\d{2}$/;

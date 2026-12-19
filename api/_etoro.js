@@ -96,9 +96,15 @@ async function buildViewModel() {
     console.log("trade history: " + trades.length + " closed trades (answer keys: " + (Array.isArray(h) ? "array" : Object.keys(h).join(",")) + "; trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
   } catch (e) { console.error("trade history", e.status || "", e.message); }
   const mirrorUser = {}; mirrors.forEach((m) => { mirrorUser[m.mirrorID] = m.parentUsername; });
-  const tradeUser = (t) => mirrorUser[pickAny(t, ["mirrorID", "mirrorId", "MirrorID"])] || null;
+  // Closed trades carry no mirrorID; a copied trade has a parentPositionId (the investor's own position).
+  // Match it to a copy through any open copied position with the same parent position.
+  const parentUser = {};
+  mirrors.forEach((m) => (m.positions || []).forEach((p) => { const pp = pickAny(p, ["parentPositionID", "parentPositionId"]); if (pp) parentUser[pp] = m.parentUsername; }));
+  const tradeParent = (t) => Number(pickAny(t, ["parentPositionId", "parentPositionID"]) || 0);
+  const tradeUser = (t) => mirrorUser[pickAny(t, ["mirrorID", "mirrorId", "MirrorID"])] || parentUser[tradeParent(t)] || null;
+  const isCopied = (t) => !!tradeUser(t) || tradeParent(t) > 0;
   const tradeInst = (t) => pickAny(t, ["instrumentID", "instrumentId", "InstrumentID"]);
-  const closedIds = [...new Set(trades.filter(tradeUser).map(tradeInst).filter((x) => x !== undefined))];
+  const closedIds = [...new Set(trades.filter(isCopied).map(tradeInst).filter((x) => x !== undefined))];
   const instIds = heldIds.concat(closedIds.filter((x) => heldIds.indexOf(x) < 0));
   const [instData, rateData, typeData, indData] = instIds.length
     ? await Promise.all([getInstruments(instIds), getRates(heldIds), getInstrumentTypes().catch((e) => { console.error("instrument types", e.status || "", e.message); return {}; }), getIndustries().catch((e) => { console.error("stocks industries", e.status || "", e.message); return {}; })])
@@ -226,11 +232,11 @@ async function buildViewModel() {
     const closedAt = pickAny(t, ["closeTimestamp", "closeDateTime", "closeDate"]);
     const tp = t.takeProfitRate && (t.isBuy ? t.closeRate >= t.takeProfitRate : t.closeRate <= t.takeProfitRate);
     const sl = t.stopLossRate && (t.isBuy ? t.closeRate <= t.stopLossRate : t.closeRate >= t.stopLossRate);
-    if ((user || !anyMirror) && new Date(closedAt) >= start) { const k = tp ? "tp" : sl ? "sl" : "other"; CLOSED[k][0]++; CLOSED[k][1] += t.netProfit || 0; }
-    if (!user || !sym || !ymd(closedAt)) return;
+    if ((anyMirror ? user : isCopied(t)) && new Date(closedAt) >= start) { const k = tp ? "tp" : sl ? "sl" : "other"; CLOSED[k][0]++; CLOSED[k][1] += t.netProfit || 0; }
+    if (!isCopied(t) || !sym || !ymd(closedAt)) return;
     const units = pickAny(t, ["units", "Units"]) || 0, amt = pickAny(t, ["investment", "amount", "initialInvestment", "Amount"]) || 0;
     const ct = new Date(closedAt);
-    if (ct.getTime() >= weekAgo) FEED.push([user, "sold", sym, tp ? "Take profit" : sl ? "Stop loss" : "", "closed the position", ct.toISOString().slice(11, 16), fmtDate(closedAt), ct.getTime()]);
+    if (user && ct.getTime() >= weekAgo) FEED.push([user, "sold", sym, tp ? "Take profit" : sl ? "Stop loss" : "", "closed the position", ct.toISOString().slice(11, 16), fmtDate(closedAt), ct.getTime()]);
     HIST.push([ymd(closedAt), user, "close", sym, units, t.closeRate || 0, amt, typeof t.netProfit === "number" ? Math.round(t.netProfit * 100) / 100 : null, tp ? "Take profit" : sl ? "Stop loss" : ""]);
   });
   FEED.sort((a, b) => b[7] - a[7]);

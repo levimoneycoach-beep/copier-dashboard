@@ -72,3 +72,11 @@ html,body{max-width:100%;overflow-x:hidden}
 .chnote p{color:var(--muted);font-size:13px}
 td:first-child .who{flex-wrap:nowrap}
 @media (max-width:860px){.hero .btn.ext{position:static;display:inline-block;margin-bottom:10px}}
+/* QA: long instrument and investor names wrap instead of pushing tables wider than the page */
+td:first-child{white-space:normal}
+.feed .when{text-align:right;line-height:1.35}
+.hero.empty .sub{max-width:560px}
+@media (max-width:700px){
+ .topbar .nav{flex-wrap:wrap}
+ .topbar .nav a{padding:8px 6px 10px}
+}

@@ -6,9 +6,10 @@ function money(v, d) {
   var s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   return (v < 0 ? "-$" : "$") + s;
 }
-function signed(v) { return (v >= 0 ? "+" : "-") + money(Math.abs(v)); }
+function signed(v) { if (v === null || v === undefined || isNaN(v)) return "n/a"; if (Math.abs(v) < 0.005) return money(0); return (v > 0 ? "+" : "-") + money(Math.abs(v)); }
 function num(v) { return v === null || v === undefined ? "n/a" : Number(v).toLocaleString("en-US"); }
-function pct(v) { if (v === null || v === undefined || isNaN(v)) return "n/a"; return (v >= 0 ? "+" : "") + v.toFixed(1) + "%"; }
+function pct(v) { if (v === null || v === undefined || !isFinite(v)) return "n/a"; if (Math.abs(v) < 0.05) return "0.0%"; return (v > 0 ? "+" : "") + v.toFixed(1) + "%"; }
+function sharePct(v) { return v > 0 && v < 0.5 ? "<1%" : v.toFixed(0) + "%"; }
 function units(u) { return u < 1 ? u.toFixed(4) : u.toFixed(2); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function initials(n) { var m = n.replace(/[^A-Za-z]/g, " ").trim().split(/\s+/); var s = n.match(/[A-Z]/g) || [n[0]]; return (s[0] + (s[1] || "")).toUpperCase(); }
@@ -33,17 +34,19 @@ function holdings() {
   }).sort(function (a, b) { return b.val - a.val; });
 }
 
-function feedList(items) {
+function feedList(items, dated) {
   return '<ul class="feed">' + items.map(function (f) {
     return "<li>" + '<a href="' + ilink(f[0]) + '">' + avatar(f[0]) + '</a><div class="what"><div class="who2"><a href="' + ilink(f[0]) + '">' + esc(f[0]) + '</a> <span class="act ' + (f[1] === "bought" ? "buy" : "sell") + '">' + f[1] + "</span> " +
       '<a href="/instrument?s=' + f[2] + '">' + f[2] + "</a>" + (f[3] ? ' <span class="tag ' + (f[3] === "Stop loss" ? "sl" : "tp") + '">' + f[3] + "</span>" : "") +
-      '</div><div class="sub2">' + esc(INS[f[2]].n) + " · " + esc(f[4]) + '</div></div><div class="when">' + esc(f[5]) + "</div></li>";
+      '</div><div class="sub2">' + esc(INS[f[2]].n) + " · " + esc(f[4]) + '</div></div><div class="when">' + (dated && f[6] ? esc(f[6].replace(/ \d{4}$/, "")) + "<br>" : "") + esc(f[5]) + "</div></li>";
   }).join("") + "</ul>";
 }
 function copyOf(n) { for (var i = 0; i < COPIES.length; i++) if (COPIES[i][0] === n) return COPIES[i]; }
 function slInfo(c) { var slv = c[7] !== null && c[7] !== undefined ? c[7] : c[1] * (1 - c[3] / 100), room = c[2] - slv; return { slv: slv, room: room, pct: room / c[2] * 100 }; }
 
 function renderHome() {
+  if (!COPIES.length) return '<section class="hero empty"><p class="label">Total value of your copy positions</p><p class="big">' + money(0) + '</p><p class="sub">This ' + (CD.account === "demo" ? "demo" : "real") +
+    " account has no copy positions right now. When you copy a Pro Investor on eToro, your copy positions show here." + (CD.account === "real" ? " Your demo account can be shown with the Real / Demo switch above." : "") + "</p></section>";
   var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
   var inv = 0, val = 0, div = 0;
   COPIES.forEach(function (c) { inv += c[1]; val += c[2]; div = (div === null || c[5] === null) ? null : div + c[5]; });
@@ -53,7 +56,7 @@ function renderHome() {
   var top = H.slice(0, 8), restVal = H.slice(8).reduce(function (s, x) { return s + x.val; }, 0);
   var bars = top.map(function (x) { return { k: x.t, v: x.val, c: INS[x.t].c }; }).concat(restVal > 0 ? [{ k: "Other (" + (H.length - 8) + ")", v: restVal, c: "#9aa0a6" }] : []);
   var alloc = bars.map(function (x) { return '<i style="width:' + (x.v / tot * 100).toFixed(2) + "%;background:" + x.c + '" title="' + esc(x.k) + '"></i>'; }).join("");
-  var legend = bars.map(function (x) { return '<span><b style="background:' + x.c + '"></b>' + esc(x.k) + " " + (x.v / tot * 100).toFixed(0) + "%</span>"; }).join("");
+  var legend = bars.map(function (x) { return '<span><b style="background:' + x.c + '"></b>' + esc(x.k) + " " + sharePct(x.v / tot * 100) + "</span>"; }).join("");
 
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
     '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time, closed trades included, on " + money(inv, 0) + " put in</p>" +
@@ -71,7 +74,7 @@ function renderHome() {
   H.forEach(function (x, i) {
     var href = "/instrument?s=" + x.t;
     out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
-      '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span class="hide-sm">' + esc(INS[x.t].n) + ' held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span><span class="only-sm">Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
+      '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span>Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
       '<span class="units only-sm">' + units(x.u) + ' units · avg ' + money(x.avg) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
       '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc"><span class="lbl">P&amp;L</span>' + pill(x.pl, signed(x.pl)) + '<span class="pp only-sm ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + ' return' +
@@ -90,7 +93,7 @@ function renderHome() {
   out += "</tbody></table></section>";
 
   var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
-  out += '<div class="cols"><section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4)) + "</section>" +
+  out += '<div class="cols"><section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>" +
     '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
     '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="up">' + signed(CLOSED.tp[1]) + '</em></div>' +
     '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="down">' + signed(CLOSED.sl[1]) + '</em></div>' +
@@ -176,10 +179,10 @@ function renderInvestor(n) {
   out += '<section class="sec"><div class="sechead"><h2>Your copy stop-loss</h2><p>How far your copy position is from the stop-loss you set</p></div><div class="slbox">' +
     '<p class="slmain">Your copy position can fall <b>' + money(sl.room) + " (" + sl.pct.toFixed(1) + "%)</b> before it reaches your copy stop-loss.</p>" +
     '<div class="slbar"><span class="slfill" style="width:' + Math.min(100, sl.pct) + '%"></span></div>' +
-    '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + c[3] + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
+    '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
   out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + posTable(POS.filter(function (p) { return p[1] === n; }), false) + "</section>";
   var mine = FEED.filter(function (f) { return f[0] === n; });
-  if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Recent changes</h2></div>' + feedList(mine) + "</section>";
+  if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Recent changes</h2></div>' + feedList(mine, true) + "</section>";
   return out;
 }
 

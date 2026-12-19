@@ -6,7 +6,7 @@ function cdSpread(title, parts, tot) {
   var keys = Object.keys(parts).sort(function (a, b) { return parts[b] - parts[a]; });
   if (!tot || !keys.length) return '<div class="spread"><p class="sptitle">' + title + "</p><p class=\"spna\">n/a</p></div>";
   var bar = keys.map(function (k, i) { return '<i style="width:' + (parts[k] / tot * 100).toFixed(2) + "%;background:" + SPREAD_COLOURS[i % SPREAD_COLOURS.length] + '"></i>'; }).join("");
-  var leg = keys.map(function (k, i) { return '<span><b style="background:' + SPREAD_COLOURS[i % SPREAD_COLOURS.length] + '"></b>' + esc(k) + " " + (parts[k] / tot * 100).toFixed(0) + "%</span>"; }).join("");
+  var leg = keys.map(function (k, i) { return '<span><b style="background:' + SPREAD_COLOURS[i % SPREAD_COLOURS.length] + '"></b>' + esc(k) + " " + sharePct(parts[k] / tot * 100) + "</span>"; }).join("");
   return '<div class="spread"><p class="sptitle">' + title + '</p><div class="alloc">' + bar + '</div><div class="legend">' + leg + "</div></div>";
 }
 renderInvestor = function (n) {
@@ -33,7 +33,7 @@ renderInvestor = function (n) {
     f("Positions in profit", rows.length ? win + " of " + rows.length : "n/a", "") +
     f("Leveraged positions", levVal, levNote) +
     f("Buys and sells", buys + sells ? buys + " buy" + (buys === 1 ? "" : "s") + ", " + sells + " sell" + (sells === 1 ? "" : "s") : "n/a", sells ? "a sell gains when the price falls" : (buys ? "no sell (short) positions" : "")) +
-    f("Copy stop-loss", c[3] === null ? "n/a" : c[3] + "%", "below the amount invested") +
+    f("Copy stop-loss", (function () { var sl = slInfo(c); return sl.slv === null || isNaN(sl.slv) || !c[1] ? "n/a" : Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "%"; })(), "below the amount invested, at " + money(slInfo(c).slv)) +
     '</div><div class="spreads">' + cdSpread("By asset type", types, tot) + cdSpread("By sector", secs, tot) + "</div></section>";
   return html.replace(mark, card + mark);
 };
