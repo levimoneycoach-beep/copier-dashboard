@@ -1,4 +1,4 @@
-/* Copier Dashboard: page rendering. Data comes from the data layer in data.js (CD.load). */
+/* Copy Dashboard: page rendering. Data comes from the data layer in data.js (CD.load). */
 
 function money(v, d) {
   if (v === null || v === undefined || isNaN(v)) return "n/a";
@@ -141,7 +141,7 @@ function byInvestorRows(rows) {
   });
   return order.map(function (n) { var x = g[n]; x[4] = x.cost / x[3]; if (x.n > 1) x[2] = x.n + " positions"; return x; });
 }
-var EDIT_NOTE = '<p class="editnote">Copier Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
+var EDIT_NOTE = '<p class="editnote">Copy Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
 /* Where "Manage position" goes: that asset inside its copy position in the eToro portfolio.
    r = [symbol, username, opened, units, openRate, positionID, mirrorID]. */
 function manageLink(r) { return CD.links.copyAsset(r[1], r[0]); }
@@ -201,12 +201,12 @@ function renderPros() {
 }
 
 var FAQ = [
-  ["dashboard", "About Copier Dashboard", [
-    ["What is Copier Dashboard?", "A read-only view of all your eToro copy positions in one place: everything you hold across your Pro Investors, what they bought and sold, your closed trades, dividends and how far each copy position is from your copy stop-loss."],
+  ["dashboard", "About Copy Dashboard", [
+    ["What is Copy Dashboard?", "A read-only view of all your eToro copy positions in one place: everything you hold across your Pro Investors, what they bought and sold, your closed trades, dividends and how far each copy position is from your copy stop-loss."],
     ["Where does this data come from?", "Right now it shows sample data. Every number, name and trade is made up, and the investor pictures are placeholders. Once it is connected to eToro's Public API, it shows your real copy positions, each investor's own picture and a button to their eToro profile. Your API keys stay on the server and are never sent to your browser."],
     ["Can it place, change or close trades?", "No. It never opens, closes or changes a trade or a copy position. Anything you want to change, you do in eToro."],
-    ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens that asset inside its copy position in your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copier Dashboard itself never does either."],
-    ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copier Dashboard is not endorsed by eToro."]
+    ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens that asset inside its copy position in your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copy Dashboard itself never does either."],
+    ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copy Dashboard is not endorsed by eToro."]
   ]],
   ["basics", "Copying basics", [
     ["Who can I copy?", "eToro only lets you copy Popular Investors."],
@@ -234,7 +234,7 @@ var FAQ = [
   ["reading", "Reading this dashboard", [
     ["What does Everything you hold add up?", "Every open position in every copy position, added up per instrument. If three investors you copy hold Nvidia, you see one row, Nvidia held by 3 investors, with your total units, blended average buy price and total profit. Click it to see each position."],
     ["What is in Closed trades this month?", "How many trades closed by take profit, by stop loss and in other ways, the profit or loss from each group, and the net of all of them."],
-    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro pays a dividend as a credit in a position's overnight fees, and Copier Dashboard adds up those credits. Dividends on positions that have since closed are not included. In sample mode the figures are made up."],
+    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro pays a dividend as a credit in a position's overnight fees, and Copy Dashboard adds up those credits. Dividends on positions that have since closed are not included. In sample mode the figures are made up."],
     ["How is Projected income worked out?", "For each dividend-paying stock or ETF you hold, it takes the dividends already announced, plus the payments of the past 12 months moved forward one year, and multiplies them by the units you hold now. It is an estimate before tax that assumes nothing changes: companies can change their dividends, and your investors can buy or sell. Dividend data comes from Massive (formerly Polygon) and covers US-listed stocks and ETFs."]
   ]]
 ];
@@ -257,7 +257,7 @@ function renderPage() {
   else if (path === "investor") { var u = (q.get("u") || "").slice(0, 40); html = renderInvestor(u); title = copyOf(u) ? u : "Not found"; }
   else { html = '<h1>Not found</h1><p class="lede"><a href="/">Back to Home</a></p>'; title = "Not found"; }
   m.innerHTML = html;
-  document.title = title + " · Copier Dashboard";
+  document.title = title + " · Copy Dashboard";
   var navPath = path === "investor" ? "pro-investors" : path === "instrument" ? "" : path;
   Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = a.getAttribute("href") === "/" + navPath ? "on" : ""; });
   if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }

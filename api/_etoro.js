@@ -1,4 +1,4 @@
-/* eToro Public API client and mapping to Copier Dashboard's view model.
+/* eToro Public API client and mapping to Copy Dashboard's view model.
    Runs only on the server (Vercel functions). Keys come from environment variables and are
    never sent to the browser. Docs: https://api-portal.etoro.com
    Every call is a GET (read-only). This app never calls eToro's write endpoints
@@ -111,13 +111,18 @@ async function buildViewModel() {
     }
     ranks.push(rk);
   }
-  const INV = {};
+  const INV = {}, kinds = [];
   names.forEach((n, i) => {
     const u = (people.users || []).find((x) => String(x.username).toLowerCase() === n.toLowerCase()) || {};
     const rk = ranks[i];
+    // Smart Portfolios are held as mirrors too. eToro's API has no documented flag for them, so a copied
+    // account that is not a Popular Investor (only PIs can be copied as people) or has a fund type counts as one.
+    const kind = u.fundType || u.isPi === false ? "smart" : "copy";
+    kinds.push(kind + " (isPi=" + u.isPi + ", fundType=" + (u.fundType || "none") + ", accountType=" + u.accountType + ")");
     INV[n] = {
       c: colour(n),
-      style: u.aboutMeShort || "",
+      kind,
+      style: u.aboutMeShort || (kind === "smart" ? "Smart Portfolio" : ""),
       risk: rk.riskScore !== undefined ? rk.riskScore : null,
       copiers: rk.copiers !== undefined ? rk.copiers : null,
       chg: null, // weekly change in copiers: not in the Public API
@@ -126,6 +131,7 @@ async function buildViewModel() {
       profile: "https://www.etoro.com/people/" + encodeURIComponent(n.toLowerCase())
     };
   });
+  console.log("mirror kinds:", kinds.join("; "));
 
   // Copies and their open positions
   /* Prices are in each instrument's own currency (London stocks in pence), so values are worked out from

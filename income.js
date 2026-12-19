@@ -65,6 +65,7 @@ var DIVLIVE = false;
   var base = CD.load, DAY = /^\d{4}-\d{2}-\d{2}$/;
   CD.load = function () {
     return base().then(function () {
+      cdKindFilter();
       cdAuthBar();
       if (CD.source !== "sample") return;
       var timeout = new Promise(function (ok) { setTimeout(ok, 4000); });
@@ -85,6 +86,7 @@ var DIVLIVE = false;
 /* Sign in with eToro: once the eToro sign-in is set up on the server, a bar above the page offers it
    (sample data shows until then) or, when signed in, a way to sign out. Nothing shows while it is off. */
 function cdAuthBar() {
+  cdKindBar();
   cdJson("/api/config").then(function (cfg) {
     if (!cfg || !cfg.sso) return;
     var main = document.querySelector("main"), bar = document.createElement("p");
@@ -135,4 +137,34 @@ document.addEventListener("click", function (e) {
   var sec = b.closest("section");
   Array.prototype.forEach.call(sec.querySelectorAll("tr.xtra"), function (r) { r.classList.remove("xtra"); });
   b.parentNode.removeChild(b);
+});
+
+/* All / Copy positions / Smart Portfolios. Smart Portfolios are held like copy positions, so every page works
+   the same; this only narrows what is shown. The choice is kept in this browser. */
+function cdKind() { try { var k = localStorage.getItem("cd_kind"); return k === "copy" || k === "smart" ? k : "all"; } catch (e) { return "all"; } }
+function cdKindFilter() {
+  var hasSmart = Object.keys(INV).some(function (n) { return INV[n].kind === "smart"; });
+  CD.hasSmart = hasSmart;
+  var k = cdKind(); if (!hasSmart || k === "all") return;
+  var ok = function (n) { return INV[n] && (INV[n].kind || "copy") === k; };
+  COPIES = COPIES.filter(function (c) { return ok(c[0]); });
+  POS = POS.filter(function (p) { return ok(p[1]); });
+  FEED = FEED.filter(function (f) { return ok(f[0]); });
+  HIST = HIST.filter(function (h) { return ok(h[1]); });
+  var held = {}; POS.forEach(function (p) { held[p[0]] = 1; });
+}
+function cdKindBar() {
+  if (!CD.hasSmart) return;
+  var k = cdKind(), opt = function (v, label) { return v === k ? "<b>" + label + "</b>" : '<a href="#" data-kind="' + v + '">' + label + "</a>"; };
+  var main = document.querySelector("main"), bar = document.createElement("p");
+  bar.className = "authbar kindbar";
+  bar.innerHTML = "<span>Show: " + opt("all", "All") + " · " + opt("copy", "Copy positions") + " · " + opt("smart", "Smart Portfolios") + "</span>";
+  if (main) main.insertBefore(bar, main.firstChild);
+}
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("[data-kind]");
+  if (!a) return;
+  e.preventDefault();
+  try { localStorage.setItem("cd_kind", a.getAttribute("data-kind")); } catch (x) {}
+  location.reload();
 });

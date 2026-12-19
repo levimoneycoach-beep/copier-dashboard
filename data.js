@@ -1,4 +1,4 @@
-/* Copier Dashboard data layer.
+/* Copy Dashboard data layer.
    Every page gets its data through CD.load(). There are two sources:
    - "sample": the made-up data in SAMPLE below. Used until real eToro API access is set up.
    - "etoro":  real data from eToro's Public API (https://public-api.etoro.com), fetched by this
@@ -23,7 +23,7 @@ var INV = {}, INS = {}, POS = [], COPIES = [], FEED = [], CLOSED = { tp: [0, 0],
 
 var CD = { source: "sample", error: null };
 
-/* Links that open eToro. Copier Dashboard is read-only: any change (closing a position, moving a
+/* Links that open eToro. Copy Dashboard is read-only: any change (closing a position, moving a
    copied position into your own portfolio, stopping a copy) is done by the user on eToro. */
 CD.ETORO = "https://www.etoro.com";
 CD.links = {
@@ -144,7 +144,7 @@ function cdClean(d) {
   });
   Object.keys(d.INV || {}).forEach(function (n) {
     var x = d.INV[n]; if (!USER.test(n)) return;
-    out.INV[n] = { c: HEX.test(x.c) ? x.c : "#5b5f66", style: cdText(x.style, 120), risk: cdNum(x.risk), copiers: cdNum(x.copiers), chg: cdNum(x.chg), yr: cdNum(x.yr), img: cdImg(x.img), profile: "" };
+    out.INV[n] = { c: HEX.test(x.c) ? x.c : "#5b5f66", kind: x.kind === "smart" ? "smart" : "copy", style: cdText(x.style, 120), risk: cdNum(x.risk), copiers: cdNum(x.copiers), chg: cdNum(x.chg), yr: cdNum(x.yr), img: cdImg(x.img), profile: "" };
   });
   (d.COPIES || []).forEach(function (c) {
     if (out.INV[c[0]] && cdNum(c[1]) !== null && cdNum(c[2]) !== null)

@@ -15,7 +15,7 @@
     history.replaceState(null, "", "/history" + (q.toString() ? "?" + q.toString() : ""));
     draw();
   });
-  function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Trade history · Copier Dashboard"; }
+  function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Trade history · Copy Dashboard"; }
   CD.load().then(function () {
     if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
     draw();

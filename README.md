@@ -1,4 +1,4 @@
-# Copier Dashboard
+# Copy Dashboard
 
 Read-only web app for eToro copiers: copy positions, holdings, trade history, copy position safety and value over time. Static pages plus Vercel functions in `api/` that call eToro's Public API with GET requests only. It never opens, closes or changes a trade or a copy position.
 
