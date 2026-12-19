@@ -1,7 +1,8 @@
 /* Copy position safety card on each investor page: plain facts about how spread out and how
    leveraged this copy position is. Rendering only; no advice. Adds a section to the page app.js draws. */
 var cdBaseInvestor = renderInvestor;
-var SPREAD_COLOURS = ["#2f6fde", "#6AAE22", "#d9822b", "#7c4dcc", "#0f9d8a", "#c0392b", "#5b5f66", "#e08a00"];
+/* Category colours: distinct, and never green or red (those mean gain and loss). */
+var SPREAD_COLOURS = ["#2f6fde", "#d9822b", "#7c4dcc", "#0f9d8a", "#e0b000", "#3949ab", "#8d6e63", "#4fa3d1", "#a25ca8", "#5b5f66", "#c9a26b", "#a0a4a8"];
 function cdSpread(title, parts, tot) {
   var keys = Object.keys(parts).sort(function (a, b) { return parts[b] - parts[a]; });
   if (!tot || !keys.length) return '<div class="spread"><p class="sptitle">' + title + "</p><p class=\"spna\">n/a</p></div>";

@@ -66,8 +66,10 @@ function cdSpreadLine(H, tot) {
 function cdInvestorBar() {
   var tot = COPIES.reduce(function (s, c) { return s + Math.max(0, c[2]); }, 0); if (!tot) return "";
   var list = COPIES.slice().sort(function (a, b) { return b[2] - a[2]; });
-  return '<div class="alloc">' + list.map(function (c) { return '<i style="width:' + (c[2] / tot * 100).toFixed(2) + "%;background:" + INV[c[0]].c + '" title="' + esc(c[0]) + '"></i>'; }).join("") + "</div>" +
-    '<div class="legend">' + list.map(function (c) { return '<span><b style="background:' + INV[c[0]].c + '"></b>' + esc(c[0]) + " " + sharePct(c[2] / tot * 100) + "</span>"; }).join("") + "</div>";
+  // One colour per investor, by size order, so no two investors share a colour (up to 12).
+  var col = function (i) { return SPREAD_COLOURS[i % SPREAD_COLOURS.length]; };
+  return '<div class="alloc">' + list.map(function (c, i) { return '<i style="width:' + (c[2] / tot * 100).toFixed(2) + "%;background:" + col(i) + '" title="' + esc(c[0]) + '"></i>'; }).join("") + "</div>" +
+    '<div class="legend">' + list.map(function (c, i) { return '<span><b style="background:' + col(i) + '"></b>' + esc(c[0]) + " " + sharePct(c[2] / tot * 100) + "</span>"; }).join("") + "</div>";
 }
 
 /* Distance to each copy stop-loss, smallest first. */
