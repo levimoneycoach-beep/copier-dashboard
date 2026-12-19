@@ -49,8 +49,8 @@ function cdHomeInvestors() {
   });
   out += "</tbody></table>";
   var notes = [money(cashTot) + " of your copied money is cash your investors have not invested yet."];
-  if (!anyDiv) notes.push("eToro reports no dividends on the positions in these copies yet.");
-  notes.push(anyChg ? "Charges are overnight fees on open positions, as eToro reports them: " + money(chgTot) + " in all." : "eToro reports no overnight fees on the positions in these copies.");
+  if (!anyDiv) notes.push(CD.account === "demo" ? "eToro's data has no dividends for this demo account." : "No dividends paid on these positions yet.");
+  if (anyChg) notes.push("Charges are overnight fees on open positions, as eToro reports them: " + money(chgTot) + " in all.");
   return out + '<p class="secnote">' + notes.join(" ") + "</p></section>";
 }
 

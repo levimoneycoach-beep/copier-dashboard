@@ -63,13 +63,10 @@ function renderHome() {
   var legend = bars.map(function (x) { return '<span><b style="background:' + x.c + '"></b>' + esc(x.k) + " " + sharePct(x.v / tot * 100) + "</span>"; }).join("");
 
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
-    '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time, closed trades included, on " + money(inv, 0) + " put in</p>" +
-    (hasOpen ? '<p class="sub2x">Made up of ' + money(oa + op) + ' in open positions (<span class="' + (op >= 0 ? "gain" : "loss") + '">' + signed(op) + " (" + pct(op / oa * 100) + ")</span> on " + money(oa) + " invested, as eToro shows them) and " +
-      money(val - oa - op) + " cash not yet invested inside your copy positions.</p>" : "") +
-    (hasOpen && ACCT && ACCT.ownAmt !== null && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">Your whole eToro ' + (CD.account === "demo" ? "demo " : "") + "account, from the same data: " + money(oa + ACCT.ownAmt) + " invested in open positions (" + money(ACCT.ownAmt) + " of it in " + ACCT.own + " positions you opened yourself), " +
-      '<span class="' + (op + ACCT.ownPnl >= 0 ? "gain" : "loss") + '">' + signed(op + ACCT.ownPnl) + "</span> profit/loss" + (ACCT.cash !== null ? ", plus " + money(ACCT.cash) + " cash" : "") + ".</p>" : "") + "</div>" +
+    '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time</p><p class=\"sub2x\">On " + money(inv, 0) + " you put in, open and closed trades included.</p>" +
+    "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
-    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : "eToro reports none on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
+    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
     (typeof cdInvestorBar === "function" ? '<p class="barlabel">Your copied money by Pro Investor</p>' + cdInvestorBar() : '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div>") + "</section>";
   if (typeof cdSinceLastVisit === "function") out += cdSinceLastVisit();
 
