@@ -91,7 +91,7 @@ function cdAuthBar() {
     bar.className = "authbar";
     var acc = CD.account || "real", sw = function (a, label) { return a === acc ? "<b>" + label + "</b>" : '<a href="#" data-account="' + a + '">' + label + "</a>"; };
     bar.innerHTML = cfg.signedIn ? (acc === "demo" ? '<span class="demotag">Demo account: virtual money, not real</span> ' : "") +
-      'Showing your ' + sw("real", "Real") + " / " + sw("demo", "Demo") + ' account. Signed in with eToro. <a href="/api/auth/logout">Sign out</a>' :
+      '<span>Showing your ' + sw("real", "Real") + " / " + sw("demo", "Demo") + ' account. Signed in with eToro.</span><a class="signout" href="/api/auth/logout">Sign out</a>' :
       (/[?&]signin=failed/.test(location.search) ? "Sign-in did not finish. " : "") + 'This is sample data. <a class="authbtn" href="/api/auth/login">Sign in with eToro</a> to see your own copy positions.';
     if (main) main.insertBefore(bar, main.firstChild);
   }).catch(function () {});
