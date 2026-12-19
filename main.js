@@ -19,6 +19,7 @@
   // Terms first: no account data is read until they are accepted in this browser.
   if (typeof cdTermsAccepted === "function" && !cdTermsAccepted()) {
     document.getElementById("view").innerHTML = renderTerms(); document.title = "Before you start · Copy Dashboard";
+    Array.prototype.forEach.call(document.querySelectorAll(".sample"), function (x) { x.style.display = "none"; });
     Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = ""; });
     return;
   }
