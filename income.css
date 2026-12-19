@@ -18,3 +18,5 @@
 .card .cmanage{font-size:12.5px;font-weight:600;color:#fff;background:var(--brand);padding:6px 10px;text-decoration:none;white-space:nowrap}
 .card .cmanage:hover{opacity:.9}
 .card .cview{font-size:12.5px;font-weight:600;color:var(--brand);text-decoration:none;white-space:nowrap}
+.av,.tk,.tkbig{position:relative;overflow:hidden}
+.av img,.tk img,.tkbig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}

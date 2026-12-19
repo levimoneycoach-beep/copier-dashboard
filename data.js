@@ -89,7 +89,8 @@ var SAMPLE = (function () {
   /* sample instrument IDs, position IDs and mirror IDs are made up too */
   var ids = { NVDA: 1137, MSFT: 1004, AAPL: 1001, AMZN: 1005, GOOGL: 1002, TSLA: 1111, JPM: 1009, BTC: 100000 };
   var meta = { NVDA: ["Stocks", "Technology"], MSFT: ["Stocks", "Technology"], AAPL: ["Stocks", "Technology"], AMZN: ["Stocks", "Consumer"], GOOGL: ["Stocks", "Communication"], TSLA: ["Stocks", "Consumer"], JPM: ["Stocks", "Financials"], BTC: ["Crypto", "Crypto"] };
-  Object.keys(INS).forEach(function (t) { INS[t].id = ids[t]; INS[t].img = ""; INS[t].type = meta[t][0]; INS[t].sec = meta[t][1]; });
+  /* The instruments are real, so they use eToro's real logos. The investors are made up, so they keep letter squares. */
+  Object.keys(INS).forEach(function (t) { INS[t].id = ids[t]; INS[t].img = "https://etoro-cdn.etorostatic.com/market-avatars/" + t.toLowerCase() + "/150x150.png"; INS[t].type = meta[t][0]; INS[t].sec = meta[t][1]; });
   var mirror = {}; COPIES.forEach(function (c, i) { c[6] = 900001 + i; c[7] = c[1] * (1 - c[3] / 100); mirror[c[0]] = c[6]; });
   POS.forEach(function (r, i) { r[5] = 3100000001 + i; r[6] = mirror[r[1]]; r[7] = (r[0] === "TSLA" || i === 3) ? 2 : 1; r[8] = true; });
   /* Sample trade history: every open position's opening trade, plus made-up closed trades.

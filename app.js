@@ -12,10 +12,13 @@ function pct(v) { if (v === null || v === undefined || isNaN(v)) return "n/a"; r
 function units(u) { return u < 1 ? u.toFixed(4) : u.toFixed(2); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function initials(n) { var m = n.replace(/[^A-Za-z]/g, " ").trim().split(/\s+/); var s = n.match(/[A-Z]/g) || [n[0]]; return (s[0] + (s[1] || "")).toUpperCase(); }
-function avatar(n) { var i = INV[n]; return i.img ? '<img class="av" src="' + esc(i.img) + '" alt="">' : '<span class="av" style="background:' + i.c + '" title="' + esc(n) + '">' + initials(n) + "</span>"; }
+/* Pictures: eToro's own picture over a coloured letter square. If the picture is missing or fails to
+   load (income.js removes a broken one), the letter square underneath shows instead. */
+function pic(u) { return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ""; }
+function avatar(n) { var i = INV[n]; return '<span class="av" style="background:' + i.c + '" title="' + esc(n) + '">' + initials(n) + pic(i.img) + "</span>"; }
 function ilink(n) { return "/investor?u=" + encodeURIComponent(n); }
 function person(n, extra) { return '<a class="who" href="' + ilink(n) + '">' + avatar(n) + '<span><span class="inv">' + esc(n) + "</span>" + (extra || "") + "</span></a>"; }
-function badge(t) { return '<span class="tk" style="background:' + INS[t].c + '">' + t.slice(0, 1) + "</span>"; }
+function badge(t) { return '<span class="tk" style="background:' + INS[t].c + '">' + t.slice(0, 1) + pic(INS[t].img) + "</span>"; }
 function pill(v, txt) { return '<span class="pill ' + (v >= 0 ? "pos" : "neg") + '">' + txt + "</span>"; }
 
 function holdings() {
@@ -105,7 +108,7 @@ function renderInstrument(t) {
   });
   var val = u * I.p, pl = val - cost, win = rows.filter(function (r) { return I.p >= r[4]; }).length, nInv = Object.keys(by).length;
   var out = '<p class="crumb"><a href="/">Home</a> / ' + t + "</p>" +
-    '<section class="hero"><a class="btn ext" href="' + esc(CD.links.market(t)) + '" target="_blank" rel="noopener noreferrer">' + t + ' on eToro &#8599;</a><div class="hero-main"><p class="label"><span class="tkbig" style="background:' + I.c + '">' + t.slice(0, 1) + "</span>" + t + " · " + esc(I.n) +
+    '<section class="hero"><a class="btn ext" href="' + esc(CD.links.market(t)) + '" target="_blank" rel="noopener noreferrer">' + t + ' on eToro &#8599;</a><div class="hero-main"><p class="label"><span class="tkbig" style="background:' + I.c + '">' + t.slice(0, 1) + pic(I.img) + "</span>" + t + " · " + esc(I.n) +
     '</p><p class="big">' + money(val) + '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / cost * 100) + ")</span> across all your copy positions</p></div>" +
     '<div class="stats"><div><span>Total units</span><b>' + units(u) + "</b></div><div><span>Avg buy</span><b>" + money(cost / u) + "</b></div><div><span>Price now</span><b>" + money(I.p) +
     "</b></div><div><span>Positions in profit</span><b>" + win + " of " + rows.length + "</b></div></div></section>";

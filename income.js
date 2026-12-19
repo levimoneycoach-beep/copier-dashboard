@@ -49,3 +49,9 @@ function incomeSection() {
   return head + '<div class="ibox"><div class="itot"><span>Next 12 months</span><b class="gold">' + money(P.total) + '</b><em>About ' + money(P.total / 12) + ' a month on average</em></div><div class="ibars">' + bars + "</div></div>" +
     '<table class="hold"><thead><tr><th>Paid by</th><th class="hide-sm">Payments</th><th class="hide-sm">Next payment</th><th>Next 12 months</th></tr></thead><tbody>' + top + "</tbody></table>" + more + "</section>";
 }
+
+/* A picture that fails to load is removed, so the letter square under it shows (inline onerror is blocked by the CSP). */
+document.addEventListener("error", function (e) {
+  var t = e.target;
+  if (t && t.tagName === "IMG" && t.parentNode && /(^| )(av|tk|tkbig)( |$)/.test(t.parentNode.className)) t.parentNode.removeChild(t);
+}, true);
