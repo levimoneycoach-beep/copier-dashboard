@@ -32,7 +32,8 @@ function cdProjectIncome() {
   return { months: months, total: total, stocks: Object.keys(byStock).map(function (k) { return byStock[k]; }).sort(function (a, b) { return b.v - a.v; }) };
 }
 function incomeSection() {
-  var head = '<section class="sec income"><div class="sechead"><h2>Projected income</h2><p>Dividends you would receive over the next 12 months if nothing changes. An estimate, before tax.</p></div>';
+  var head = '<section class="sec income"><div class="sechead"><h2>Projected income</h2><p>Dividends you would receive over the next 12 months if nothing changes. An estimate, before tax.' +
+    (CD.source === "sample" && DIVLIVE ? " Dividend amounts per share are live from Massive; the holdings are sample data." : "") + "</p></div>";
   if (!DIVON) return head + '<p class="editnote">Projected income will show here once dividend data is connected.</p></section>';
   var P = cdProjectIncome();
   if (!P.total) return head + '<p class="editnote">None of your holdings is expected to pay a dividend in the next 12 months.</p></section>';
@@ -55,3 +56,27 @@ document.addEventListener("error", function (e) {
   var t = e.target;
   if (t && t.tagName === "IMG" && t.parentNode && /(^| )(av|tk|tkbig)( |$)/.test(t.parentNode.className)) t.parentNode.removeChild(t);
 }, true);
+
+/* In sample mode the holdings are made up but the tickers are real, so once a Massive key is on the server,
+   Projected income uses live dividends per share from /api/dividends. If that fails or is slow, the made-up
+   sample dividends stay. */
+var DIVLIVE = false;
+(function () {
+  var base = CD.load, DAY = /^\d{4}-\d{2}-\d{2}$/;
+  CD.load = function () {
+    return base().then(function () {
+      if (CD.source !== "sample") return;
+      var timeout = new Promise(function (ok) { setTimeout(ok, 4000); });
+      var live = cdJson("/api/dividends").then(function (d) {
+        var out = {};
+        Object.keys((d && d.DIVS) || {}).forEach(function (t) {
+          if (!INS[t] || !Array.isArray(d.DIVS[t])) return;
+          out[t] = d.DIVS[t].filter(function (x) { return x && DAY.test(x[0]) && DAY.test(x[1]) && cdNum(x[2]) !== null && x[2] > 0; })
+            .map(function (x) { return [x[0], x[1], x[2]]; }).slice(0, 60);
+        });
+        if (Object.keys(out).length) { DIVS = out; DIVLIVE = true; }
+      }).catch(function () {});
+      return Promise.race([live, timeout]);
+    });
+  };
+})();
