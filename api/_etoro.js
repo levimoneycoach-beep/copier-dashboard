@@ -59,6 +59,38 @@ const getTradeHistory = (minDate) => get("/api/v1/trading/info/trade/history", {
 const getCandles = (id, interval, count) =>
   get("/api/v1/market-data/instruments/" + encodeURIComponent(id) + "/history/candles/asc/" + interval + "/" + count);
 
+/* ---- Dividends (Projected income) ----
+   eToro's Public API has no dividend data, so dividends per share come from Massive (formerly Polygon),
+   free Stocks Basic plan, US-listed stocks and ETFs only. Off unless MASSIVE_API_KEY is set. One call
+   covers up to 100 tickers, and results are kept for 12 hours, to stay inside the free plan's 5 calls a minute.
+   GET /stocks/v1/dividends?ticker.any_of=..&ex_dividend_date.gte=..: results[] (ticker, ex_dividend_date, pay_date, cash_amount, currency) */
+const MASSIVE_BASE = process.env.MASSIVE_API_BASE || "https://api.polygon.io";
+let divCache = { key: "", at: 0, data: null };
+async function getDividends(symbols) {
+  const key = process.env.MASSIVE_API_KEY;
+  const us = [...new Set(symbols)].filter((s) => /^[A-Z]{1,5}(\.[A-Z])?$/.test(s)).sort();
+  if (!key || !us.length) return null;
+  const cacheKey = us.join(",");
+  if (divCache.key === cacheKey && Date.now() - divCache.at < 12 * 3600e3) return divCache.data;
+  const since = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10), out = {};
+  for (let i = 0; i < us.length; i += 100) {
+    const url = new URL(MASSIVE_BASE + "/stocks/v1/dividends");
+    url.searchParams.set("ticker.any_of", us.slice(i, i + 100).join(","));
+    url.searchParams.set("ex_dividend_date.gte", since);
+    url.searchParams.set("limit", "5000");
+    url.searchParams.set("apiKey", key);
+    const res = await fetch(url, { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error("Dividend data answered " + res.status);
+    ((await res.json()).results || []).forEach((r) => {
+      if (r.currency && r.currency !== "USD") return;
+      if (!r.pay_date || !r.ex_dividend_date || typeof r.cash_amount !== "number") return;
+      (out[r.ticker] = out[r.ticker] || []).push([r.ex_dividend_date, r.pay_date, r.cash_amount]);
+    });
+  }
+  divCache = { key: cacheKey, at: Date.now(), data: out };
+  return out;
+}
+
 /* ---- Mapping ---- */
 const PALETTE = ["#2f6fde", "#d9822b", "#7c4dcc", "#0f9d8a", "#c0392b", "#3f8f1f", "#6b4f2a", "#e08a00"];
 const colour = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
@@ -154,7 +186,15 @@ async function buildViewModel() {
     });
   } catch (e) { /* history is optional: the page still loads */ }
 
-  return { INV, INS, POS, COPIES, FEED, CLOSED };
+  // Projected income: dividends per share for held stocks and ETFs. Optional: the page loads without it.
+  let DIVS = {}, DIVON = false;
+  try {
+    const held = POS.filter((p) => INS[p[0]] && (INS[p[0]].type === "Stocks" || INS[p[0]].type === "ETFs")).map((p) => p[0]);
+    const d = await getDividends(held);
+    if (d) { DIVS = d; DIVON = true; }
+  } catch (e) { /* dividend data is optional */ }
+
+  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON };
 }
 
 async function candles(id) {

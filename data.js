@@ -16,8 +16,10 @@
    FEED[]         = [username, "bought"|"sold", symbol, tag, size, time, day]
    CLOSED         = { tp: [count, $], sl: [count, $], other: [count, $] }
    HIST           = [[date YYYY-MM-DD, investor, "open"|"close", symbol, units, price, amount $, P&L $ or null, reason]]
+   DIVS[symbol]   = [[ex-dividend date, pay date, cash per share $]]: the past 12 months plus any announced
+   DIVON          = true when dividend data is available (sample data, or a Massive key on the server)
    A value the API cannot give is null, and the pages show "n/a" for it. */
-var INV = {}, INS = {}, POS = [], COPIES = [], FEED = [], CLOSED = { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST = [];
+var INV = {}, INS = {}, POS = [], COPIES = [], FEED = [], CLOSED = { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST = [], DIVS = {}, DIVON = false;
 
 var CD = { source: "sample", error: null };
 
@@ -111,7 +113,19 @@ var SAMPLE = (function () {
     }
   });
   for (var j = 0; j < 14; j++) addClose("2026-" + (rnd() < 0.5 ? "10" : "11") + "-" + ("0" + (1 + Math.floor(rnd() * 28))).slice(-2), rnd() < 0.3 ? "Take profit" : rnd() < 0.2 ? "Stop loss" : "", Math.round((rnd() - 0.4) * 30000) / 100);
-  return { INV: INV, INS: INS, POS: POS, COPIES: COPIES, FEED: FEED, CLOSED: CLOSED, HIST: HIST };
+  /* Sample dividends per share (made up), paid on the same months every year: the past 12 months are
+     built from today's date, so the Projected income section always has a year of history to project. */
+  var DIVS = {}, payPlan = { AAPL: [0.26, [2, 5, 8, 11]], MSFT: [0.91, [3, 6, 9, 12]], NVDA: [0.01, [1, 4, 7, 10]], GOOGL: [0.21, [3, 6, 9, 12]], JPM: [1.50, [1, 4, 7, 10]] };
+  var today = new Date(), iso = function (d) { return d.toISOString().slice(0, 10); };
+  Object.keys(payPlan).forEach(function (t) {
+    DIVS[t] = [];
+    for (var k = 12; k >= 0; k--) {
+      var pay = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - k, 12));
+      if (payPlan[t][1].indexOf(pay.getUTCMonth() + 1) < 0 || pay > today) continue;
+      DIVS[t].push([iso(new Date(pay.getTime() - 14 * 864e5)), iso(pay), payPlan[t][0]]);
+    }
+  });
+  return { INV: INV, INS: INS, POS: POS, COPIES: COPIES, FEED: FEED, CLOSED: CLOSED, HIST: HIST, DIVS: DIVS, DIVON: true };
 })();
 
 /* Everything that reaches the pages passes these checks first, so a strange value from any
@@ -122,7 +136,7 @@ function cdNum(v) { return typeof v === "number" && isFinite(v) ? v : null; }
 function cdImg(u) { return typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : ""; }
 function cdText(s, max) { return typeof s === "string" ? s.slice(0, max || 200) : ""; }
 function cdClean(d) {
-  var out = { INV: {}, INS: {}, POS: [], COPIES: [], FEED: [], CLOSED: { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST: [] };
+  var out = { INV: {}, INS: {}, POS: [], COPIES: [], FEED: [], CLOSED: { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST: [], DIVS: {}, DIVON: d.DIVON === true };
   Object.keys(d.INS || {}).forEach(function (t) {
     var x = d.INS[t]; if (!SYM.test(t)) return;
     out.INS[t] = { n: cdText(x.n, 80) || t, p: cdNum(x.p), c: HEX.test(x.c) ? x.c : "#5b5f66", id: cdNum(x.id), img: cdImg(x.img), type: cdText(x.type, 30) || null, sec: cdText(x.sec, 40) || null };
@@ -148,9 +162,15 @@ function cdClean(d) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(h[0]) && out.INV[h[1]] && (h[2] === "open" || h[2] === "close") && out.INS[h[3]] && cdNum(h[4]) !== null && cdNum(h[5]) !== null && cdNum(h[6]) !== null)
       out.HIST.push([h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[2] === "close" ? cdNum(h[7]) : null, h[8] === "Take profit" || h[8] === "Stop loss" ? h[8] : ""]);
   });
+  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  Object.keys(d.DIVS || {}).forEach(function (t) {
+    if (!out.INS[t] || !Array.isArray(d.DIVS[t])) return;
+    out.DIVS[t] = d.DIVS[t].filter(function (x) { return x && DAY.test(x[0]) && DAY.test(x[1]) && cdNum(x[2]) !== null && x[2] > 0; })
+      .map(function (x) { return [x[0], x[1], x[2]]; }).slice(0, 60);
+  });
   return out;
 }
-function cdApply(d) { d = cdClean(d); INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; }
+function cdApply(d) { d = cdClean(d); INV = d.INV; INS = d.INS; POS = d.POS; COPIES = d.COPIES; FEED = d.FEED; CLOSED = d.CLOSED; HIST = d.HIST; DIVS = d.DIVS; DIVON = d.DIVON; }
 function cdJson(url) {
   return fetch(url, { headers: { accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
     if (!r.ok) throw new Error("The server answered " + r.status + " for " + url);
