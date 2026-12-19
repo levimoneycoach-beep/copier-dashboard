@@ -125,6 +125,7 @@ async function finishLogin(req, res) {
   if (q.get("error")) throw new Error("eToro said: " + q.get("error"));
   const t = await tokenRequest({ grant_type: "authorization_code", code: q.get("code") || "", redirect_uri: tx.redirect, code_verifier: tx.verifier });
   if (!t.access_token || !t.refresh_token) throw new Error("Token response incomplete");
+  console.log("eToro sign-in ok; scopes granted:", typeof t.scope === "string" ? t.scope : "(not listed)");
   writeSession(res, { sub: await userId(t, tx), at: t.access_token, rt: t.refresh_token, exp: Date.now() + (t.expires_in || 3600) * 1000 });
   res.statusCode = 302; res.setHeader("Location", "/"); res.end();
 }

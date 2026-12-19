@@ -93,6 +93,10 @@ function cdAuthBar() {
     bar.innerHTML = cfg.signedIn ? (acc === "demo" ? '<span class="demotag">Demo account: virtual money, not real</span> ' : "") +
       '<span>Showing your ' + sw("real", "Real") + " / " + sw("demo", "Demo") + ' account. Signed in with eToro.</span><a class="signout" href="/api/auth/logout">Sign out</a>' :
       (/[?&]signin=failed/.test(location.search) ? "Sign-in did not finish. " : "") + 'This is sample data. <a class="authbtn" href="/api/auth/login">Sign in with eToro</a> to see your own copy positions.';
+    if (cfg.signedIn) {
+      Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
+      if (CD.demoDenied) bar.innerHTML = '<span class="demotag">eToro did not give this site access to your demo account.</span><span>Sign out, then sign in again and allow demo access. Showing your Real account.</span><a class="signout" href="/api/auth/logout">Sign out</a>';
+    }
     if (main) main.insertBefore(bar, main.firstChild);
   }).catch(function () {});
 }
@@ -104,8 +108,12 @@ function cdAuthBar() {
   cdJson = function (url) {
     if (url.indexOf("/api/portfolio") === 0) {
       var pick = ""; try { pick = localStorage.getItem("cd_account") || ""; } catch (e) {}
-      return baseJson("/api/portfolio?account=" + (pick === "real" || pick === "demo" ? pick : "auto")).then(function (d) {
-        CD.account = d && d.ACCOUNT === "demo" ? "demo" : "real"; return d;
+      var got = function (d) { CD.account = d && d.ACCOUNT === "demo" ? "demo" : "real"; return d; };
+      return baseJson("/api/portfolio?account=" + (pick === "real" || pick === "demo" ? pick : "auto")).then(got, function (err) {
+        // eToro refused the demo account (demo access not granted at sign-in): show the real account instead.
+        if (pick !== "demo") throw err;
+        CD.demoDenied = true; try { localStorage.setItem("cd_account", "real"); } catch (e) {}
+        return baseJson("/api/portfolio?account=real").then(got);
       });
     }
     if (url.indexOf("/api/candles") === 0 && CD.account === "demo") url += "&account=demo";
