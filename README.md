@@ -8,5 +8,5 @@ Read-only web app for eToro copiers: copy positions, holdings, trade history, co
 
 ## Sign in with eToro
 Set `ETORO_CLIENT_ID` and `ETORO_CLIENT_SECRET` (from eToro Builders app registration) in Vercel.
-Redirect URI: `https://copier-dashboard-mu.vercel.app/api/auth/callback`. Scope: `etoro-public:real:read`.
+Redirect URIs: `https://copydashboard.vercel.app/api/auth/callback` (new address) and `https://copier-dashboard-mu.vercel.app/api/auth/callback` (old address, until the move is done). Scope: `etoro-public:real:read`.
 Each signed-in user sees only their own copy positions; visitors who are not signed in see sample data.
