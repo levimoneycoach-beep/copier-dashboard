@@ -7,7 +7,9 @@
 const crypto = require("crypto");
 
 const ISSUER = "https://www.etoro.com";
-const SCOPES = "openid etoro-public:real:read";
+// eToro Builders offers no "openid" scope, so only the read-only API scope is asked for. If an ID token
+// comes back anyway it is checked; otherwise the user's id (sub) comes from the access token or UserInfo.
+const SCOPES = "etoro-public:real:read";
 const REDIRECT_PATH = "/api/auth/callback";
 const SESSION = "cd_s", TX = "cd_tx", MAX_CHUNKS = 4, CHUNK = 3800;
 
@@ -87,10 +89,27 @@ async function startLogin(req, res) {
   res.statusCode = 302; res.setHeader("Location", u.toString()); res.end();
 }
 
-function claims(idToken) {
-  const p = String(idToken || "").split(".");
-  if (p.length !== 3) throw new Error("No ID token");
-  return JSON.parse(Buffer.from(p[1], "base64url").toString("utf8"));
+function claims(jwt) {
+  const p = String(jwt || "").split(".");
+  if (p.length !== 3) return null;
+  try { return JSON.parse(Buffer.from(p[1], "base64url").toString("utf8")); } catch (e) { return null; }
+}
+
+/* Who signed in: the ID token's sub (checked) if there is one, else the access token's sub, else UserInfo.
+   The id only labels the session: data is always read with that user's own access token. */
+async function userId(t, tx) {
+  if (t.id_token) {
+    const id = claims(t.id_token), aud = id ? [].concat(id.aud) : [];
+    if (!id || String(id.iss).replace(/\/$/, "") !== ISSUER || aud.indexOf(process.env.ETORO_CLIENT_ID) < 0 || (id.nonce && id.nonce !== tx.nonce) || !id.sub || id.exp * 1000 < Date.now()) throw new Error("ID token check failed");
+    return String(id.sub);
+  }
+  const at = claims(t.access_token);
+  if (at && at.sub) return String(at.sub);
+  try {
+    const d = await discovery(), r = await fetch(d.userinfo_endpoint || ISSUER + "/api/sso/v1/userinfo", { headers: { authorization: "Bearer " + t.access_token, accept: "application/json" } });
+    if (r.ok) { const u = await r.json(); if (u && u.sub) return String(u.sub); }
+  } catch (e) { /* fall through */ }
+  return "etoro-user";
 }
 
 /* /api/auth/callback: check state, swap the code for tokens, check the ID token, start the session.
@@ -103,9 +122,8 @@ async function finishLogin(req, res) {
   if (!tx || Date.now() - tx.at > 600e3 || !q.get("state") || q.get("state") !== tx.state) throw new Error("Sign-in expired or state mismatch");
   if (q.get("error")) throw new Error("eToro said: " + q.get("error"));
   const t = await tokenRequest({ grant_type: "authorization_code", code: q.get("code") || "", redirect_uri: tx.redirect, code_verifier: tx.verifier });
-  const id = claims(t.id_token), aud = [].concat(id.aud);
-  if (String(id.iss).replace(/\/$/, "") !== ISSUER || aud.indexOf(process.env.ETORO_CLIENT_ID) < 0 || id.nonce !== tx.nonce || !id.sub || id.exp * 1000 < Date.now()) throw new Error("ID token check failed");
-  writeSession(res, { sub: String(id.sub), at: t.access_token, rt: t.refresh_token, exp: Date.now() + (t.expires_in || 3600) * 1000 });
+  if (!t.access_token || !t.refresh_token) throw new Error("Token response incomplete");
+  writeSession(res, { sub: await userId(t, tx), at: t.access_token, rt: t.refresh_token, exp: Date.now() + (t.expires_in || 3600) * 1000 });
   res.statusCode = 302; res.setHeader("Location", "/"); res.end();
 }
 
