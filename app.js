@@ -48,8 +48,12 @@ function renderHome() {
   var inv = 0, val = 0, div = 0;
   COPIES.forEach(function (c) { inv += c[1]; val += c[2]; div = (div === null || c[5] === null) ? null : div + c[5]; });
   var pl = val - inv;
-  var alloc = H.map(function (x) { return '<i style="width:' + (x.val / tot * 100).toFixed(2) + "%;background:" + INS[x.t].c + '" title="' + x.t + '"></i>'; }).join("");
-  var legend = H.map(function (x) { return '<span><b style="background:' + INS[x.t].c + '"></b>' + x.t + " " + (x.val / tot * 100).toFixed(0) + "%</span>"; }).join("");
+  /* Allocation bar: the 8 biggest holdings, then everything else as "Other". */
+  var top = H.slice(0, 8), restVal = H.slice(8).reduce(function (s, x) { return s + x.val; }, 0);
+  var bars = top.map(function (x) { return { k: x.t, v: x.val, c: INS[x.t].c }; }).concat(restVal > 0 ? [{ k: "Other (" + (H.length - 8) + ")", v: restVal, c: "#9aa0a6" }] : []);
+  var alloc = bars.map(function (x) { return '<i style="width:' + (x.v / tot * 100).toFixed(2) + "%;background:" + x.c + '" title="' + esc(x.k) + '"></i>'; }).join("");
+  var legend = bars.map(function (x) { return '<span><b style="background:' + x.c + '"></b>' + esc(x.k) + " " + (x.v / tot * 100).toFixed(0) + "%</span>"; }).join("");
+
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
     '</p><p class="sub"><span class="gain">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time on " + money(inv, 0) + " invested</p></div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
@@ -59,16 +63,16 @@ function renderHome() {
   out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
     " Pro Investors. Click any instrument to see every position.</p></div>" + homeSpread(H, tot) +
     '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L</th><th></th></tr></thead><tbody>';
-  H.forEach(function (x) {
+  H.forEach(function (x, i) {
     var href = "/instrument?s=" + x.t;
-    out += '<tr class="link" data-href="' + href + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
+    out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
       '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span class="hide-sm">' + esc(INS[x.t].n) + ' held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span><span class="only-sm">Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
       '<span class="units only-sm">' + units(x.u) + ' units · avg ' + money(x.avg) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
       '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc"><span class="lbl">P&amp;L</span>' + pill(x.pl, signed(x.pl)) + '<span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + ' return' +
       '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
   });
-  out += "</tbody></table></section>";
+  out += "</tbody></table>" + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
   if (typeof incomeSection === "function") out += incomeSection();
 
   out += '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>Click an investor to see your copy position</p></div>' +
@@ -120,10 +124,21 @@ function renderInstrument(t) {
       '<p class="cact"><a class="cmanage" href="' + esc(CD.links.copyAsset(n, t)) + '" target="_blank" rel="noopener noreferrer" title="Opens ' + t + ' in this copy position in your eToro portfolio">Manage position &#8599;</a><a class="cview" href="' + ilink(n) + '">View copy position &rsaquo;</a></p></div>';
   });
   out += "</div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>All your ' + t + ' positions</h2><p>Every open position across your copy positions</p></div>' + EDIT_NOTE + posTable(rows, true);
+  out += '<section class="sec"><div class="sechead"><h2>All your ' + t + ' positions</h2><p>Every open position across your copy positions</p></div>' + EDIT_NOTE + posTable(byInvestorRows(rows), true);
   return out + "</section>";
 }
 
+/* One row per copy position (investor) on an instrument page: total units, average open price, and the
+   earliest open date with how many positions it combines. */
+function byInvestorRows(rows) {
+  var g = {}, order = [];
+  rows.forEach(function (r) {
+    var x = g[r[1]];
+    if (!x) { x = g[r[1]] = r.slice(); x.n = 1; x.cost = r[3] * r[4]; order.push(r[1]); return; }
+    x.n++; x[3] += r[3]; x.cost += r[3] * r[4];
+  });
+  return order.map(function (n) { var x = g[n]; x[4] = x.cost / x[3]; if (x.n > 1) x[2] = x.n + " positions"; return x; });
+}
 var EDIT_NOTE = '<p class="editnote">Copier Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
 /* Where "Manage position" goes: that asset inside its copy position in the eToro portfolio.
    r = [symbol, username, opened, units, openRate, positionID, mirrorID]. */

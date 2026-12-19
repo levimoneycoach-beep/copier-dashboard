@@ -127,3 +127,12 @@ function cdAuthBar() {
     location.reload();
   });
 })();
+
+/* "Show all" on Everything you hold. */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-showall]");
+  if (!b) return;
+  var sec = b.closest("section");
+  Array.prototype.forEach.call(sec.querySelectorAll("tr.xtra"), function (r) { r.classList.remove("xtra"); });
+  b.parentNode.removeChild(b);
+});

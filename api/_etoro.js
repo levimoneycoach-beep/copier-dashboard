@@ -119,7 +119,10 @@ async function buildViewModel() {
   });
 
   // Copies and their open positions
-  const POS = [], COPIES = [];
+  /* Prices are in each instrument's own currency (London stocks in pence), so values are worked out from
+     eToro's own USD figures instead: per position, USD open price = amount x leverage / units, and
+     USD price now = (amount x leverage +/- unrealised P&L) / units, averaged per instrument. */
+  const POS = [], COPIES = [], usd = {};
   mirrors.forEach((m) => {
     let open = 0, div = 0;
     (m.positions || []).forEach((p) => {
@@ -127,12 +130,16 @@ async function buildViewModel() {
       const sym = symById[pick(p, "instrumentID", "instrumentId")];
       const pnlNow = (p.unrealizedPnL && p.unrealizedPnL.pnL) || 0;
       open += (p.amount || 0) + pnlNow;
-      if (sym) POS.push([sym, m.parentUsername, fmtDate(p.openDateTime), p.units, p.openRate, pick(p, "positionID", "positionId"), m.mirrorID,
+      const lev = typeof p.leverage === "number" && p.leverage > 0 ? p.leverage : 1, units = p.units || 0, cost = (p.amount || 0) * lev;
+      const openUsd = units > 0 && cost > 0 ? cost / units : p.openRate;
+      if (sym && units > 0 && cost > 0) { const u = usd[sym] || (usd[sym] = { now: 0, units: 0 }); u.now += cost + (p.isBuy === false ? -pnlNow : pnlNow); u.units += units; }
+      if (sym) POS.push([sym, m.parentUsername, fmtDate(p.openDateTime), units, openUsd, pick(p, "positionID", "positionId"), m.mirrorID,
         typeof p.leverage === "number" ? p.leverage : null, typeof p.isBuy === "boolean" ? p.isBuy : null]);
     });
     const invested = m.initialInvestment + (m.depositSummary || 0) - (m.withdrawalSummary || 0);
     COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount]);
   });
+  Object.keys(usd).forEach((s) => { if (INS[s] && usd[s].units > 0) INS[s].p = usd[s].now / usd[s].units; });
 
   // Feed: copied buys opened in the last 7 days. Sells cannot be tied to a copy (no mirrorID in trade history).
   const weekAgo = Date.now() - 7 * 864e5, FEED = [];
