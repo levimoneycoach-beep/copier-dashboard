@@ -6,6 +6,10 @@
 const crypto = require("crypto");
 
 const BASE = "https://public-api.etoro.com";
+// With eToro sign-in, each request runs with the signed-in user's access token (see _sso.js and withToken).
+const { AsyncLocalStorage } = require("async_hooks");
+const tokenStore = new AsyncLocalStorage();
+const withToken = (token, fn) => tokenStore.run({ token }, fn);
 
 /* Real data needs all four settings. PROTECTION_CONFIRMED=yes is a deliberate second switch:
    set it only after the site is behind a sign-in (Vercel Deployment Protection or company SSO),
@@ -18,15 +22,12 @@ function enabled() {
 async function get(path, query) {
   const url = new URL(BASE + path);
   Object.keys(query || {}).forEach((k) => { if (query[k] !== undefined && query[k] !== null && query[k] !== "") url.searchParams.set(k, query[k]); });
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      "x-request-id": crypto.randomUUID(),
-      "x-api-key": process.env.ETORO_API_KEY,
-      "x-user-key": process.env.ETORO_USER_KEY,
-      accept: "application/json"
-    }
-  });
+  const t = tokenStore.getStore();
+  // A Bearer token and the key pair are never sent together: eToro rejects requests that carry both.
+  const headers = t && t.token
+    ? { "x-request-id": crypto.randomUUID(), authorization: "Bearer " + t.token, accept: "application/json" }
+    : { "x-request-id": crypto.randomUUID(), "x-api-key": process.env.ETORO_API_KEY, "x-user-key": process.env.ETORO_USER_KEY, accept: "application/json" };
+  const res = await fetch(url, { method: "GET", headers });
   if (!res.ok) {
     const err = new Error("eToro API answered " + res.status + " for " + path);
     err.status = res.status;
@@ -200,4 +201,4 @@ async function snapshotRows(date) {
   return { copies, positions };
 }
 
-module.exports = { enabled, buildViewModel, candles, snapshotRows };
+module.exports = { enabled, buildViewModel, candles, snapshotRows, withToken };

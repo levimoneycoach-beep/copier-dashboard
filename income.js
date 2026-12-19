@@ -65,6 +65,7 @@ var DIVLIVE = false;
   var base = CD.load, DAY = /^\d{4}-\d{2}-\d{2}$/;
   CD.load = function () {
     return base().then(function () {
+      cdAuthBar();
       if (CD.source !== "sample") return;
       var timeout = new Promise(function (ok) { setTimeout(ok, 4000); });
       var live = cdJson("/api/dividends").then(function (d) {
@@ -80,3 +81,16 @@ var DIVLIVE = false;
     });
   };
 })();
+
+/* Sign in with eToro: once the eToro sign-in is set up on the server, a bar above the page offers it
+   (sample data shows until then) or, when signed in, a way to sign out. Nothing shows while it is off. */
+function cdAuthBar() {
+  cdJson("/api/config").then(function (cfg) {
+    if (!cfg || !cfg.sso) return;
+    var main = document.querySelector("main"), bar = document.createElement("p");
+    bar.className = "authbar";
+    bar.innerHTML = cfg.signedIn ? 'Signed in with eToro. <a href="/api/auth/logout">Sign out</a>' :
+      (/[?&]signin=failed/.test(location.search) ? "Sign-in did not finish. " : "") + 'This is sample data. <a class="authbtn" href="/api/auth/login">Sign in with eToro</a> to see your own copy positions.';
+    if (main) main.insertBefore(bar, main.firstChild);
+  }).catch(function () {});
+}
