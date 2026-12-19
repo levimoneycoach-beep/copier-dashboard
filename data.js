@@ -27,7 +27,10 @@ CD.ETORO = "https://www.etoro.com";
 CD.links = {
   profile: function (username) { return CD.ETORO + "/people/" + encodeURIComponent(String(username).toLowerCase()); },
   market: function (symbol) { return CD.ETORO + "/markets/" + encodeURIComponent(String(symbol).toLowerCase()); },
-  portfolio: function () { return CD.ETORO + "/portfolio"; }
+  portfolio: function () { return CD.ETORO + "/portfolio"; },
+  // One copy position in the eToro portfolio, and one asset inside it (addresses as eToro shows them).
+  copy: function (username) { return CD.ETORO + "/portfolio/breakdown/" + encodeURIComponent(String(username)); },
+  copyAsset: function (username, symbol) { return CD.links.copy(username) + "/" + encodeURIComponent(String(symbol)); }
 };
 
 /* ---- Sample adapter: made-up data only ---- */

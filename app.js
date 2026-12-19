@@ -112,17 +112,16 @@ function renderInstrument(t) {
 }
 
 var EDIT_NOTE = '<p class="editnote">Copier Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
-/* Where "Manage position" goes. eToro documents no link to one position or one copy position, so this opens
-   the portfolio. Swap in the deep link here once its pattern is confirmed: r = [symbol, username,
-   opened, units, openRate, positionID, mirrorID]. */
-function manageLink(r) { return CD.links.portfolio(); }
+/* Where "Manage position" goes: that asset inside its copy position in the eToro portfolio.
+   r = [symbol, username, opened, units, openRate, positionID, mirrorID]. */
+function manageLink(r) { return CD.links.copyAsset(r[1], r[0]); }
 function posTable(rows, showInv) {
   var out = '<table><thead><tr><th>' + (showInv ? "Investor" : "Instrument") + '</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L</th></tr></thead><tbody>';
   rows.slice().sort(function (a, b) { return (INS[b[0]].p - b[4]) * b[3] - (INS[a[0]].p - a[4]) * a[3]; }).forEach(function (r) {
     var p0 = INS[r[0]].p, v = r[3] * p0, p = v - r[3] * r[4];
     var sub = '<span class="nm only-sm">Opened ' + esc(r[2]) + " at " + money(r[4]) + "</span>";
     var first = showInv ? person(r[1], sub) : '<a class="ins" href="/instrument?s=' + r[0] + '">' + badge(r[0]) + '<span><span class="title"><span class="sym">' + r[0] + "</span> " + esc(INS[r[0]].n) + "</span>" + sub + "</span></a>";
-    var acts = '<span class="acts"><a href="' + esc(manageLink(r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this position in your eToro portfolio">Manage position &#8599;</a></span>';
+    var acts = '<span class="acts"><a href="' + esc(manageLink(r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this asset in this copy position in your eToro portfolio">Manage position &#8599;</a></span>';
     out += "<tr><td>" + first + acts + '</td><td class="hide-sm">' + esc(r[2]) + "</td><td>" + units(r[3]) + '</td><td class="hide-sm">' + money(r[4]) + '</td><td class="hide-sm">' + money(v) + "</td><td>" + pill(p, signed(p)) +
       '<span class="pp ' + (p >= 0 ? "up" : "down") + '">' + pct(p / (r[3] * r[4]) * 100) + " return</span></td></tr>";
   });
@@ -137,7 +136,7 @@ function renderInvestor(n) {
     '<span class="btn off" title="Sample names are made up, so this opens their eToro profile only once real data is connected">View eToro profile &rsaquo;</span>';
   var out = '<p class="crumb"><a href="/pro-investors">Your Pro Investors</a> / ' + esc(n) + "</p>" +
     '<section class="hero"><div class="phead">' + avatar(n) + '<div><p class="pname">' + esc(n) + '</p><p class="pstyle">' + esc(i.style) + "</p></div>" + prof + "</div>" +
-    '<p class="manage"><a href="' + esc(CD.links.portfolio()) + '" target="_blank" rel="noopener noreferrer">Manage this copy position in your eToro portfolio &#8599;</a></p>' +
+    '<p class="manage"><a href="' + esc(CD.links.copy(n)) + '" target="_blank" rel="noopener noreferrer">Manage this copy position in your eToro portfolio &#8599;</a></p>' +
     '<p class="label" style="margin-top:18px">Your copy position is worth</p><p class="big">' + money(c[2]) + '</p><p class="sub"><span class="' + (r >= 0 ? "gain" : "loss") + '">' + signed(c[2] - c[1]) + " (" + pct(r) + ")</span> on " + money(c[1], 0) + " invested</p>" +
     '<div class="stats"><div><span>Dividends on open positions</span><b class="gold">' + money(c[5]) + "</b></div><div><span>Copiers</span><b>" + num(i.copiers) + "</b></div><div><span>Their return this year</span><b>" + pct(i.yr) +
     "</b></div><div><span>Risk score</span><b>" + num(i.risk) + "</b></div></div></section>";
@@ -176,7 +175,7 @@ var FAQ = [
     ["What is Copier Dashboard?", "A read-only view of all your eToro copy positions in one place: everything you hold across your Pro Investors, what they bought and sold, your closed trades, dividends and how far each copy position is from your copy stop-loss."],
     ["Where does this data come from?", "Right now it shows sample data. Every number, name and trade is made up, and the investor pictures are placeholders. Once it is connected to eToro's Public API, it shows your real copy positions, each investor's own picture and a button to their eToro profile. Your API keys stay on the server and are never sent to your browser."],
     ["Can it place, change or close trades?", "No. It never opens, closes or changes a trade or a copy position. Anything you want to change, you do in eToro."],
-    ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copier Dashboard itself never does either."],
+    ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens that asset inside its copy position in your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copier Dashboard itself never does either."],
     ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copier Dashboard is not endorsed by eToro."]
   ]],
   ["basics", "Copying basics", [
