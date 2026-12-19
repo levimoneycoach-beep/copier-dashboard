@@ -65,11 +65,10 @@ function readSession(req) {
   return s && s.sub && s.rt ? s : null;
 }
 
-function redirectUri(req) {
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "");
-  if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error("Bad host");
-  return "https://" + host + REDIRECT_PATH;
-}
+// The one registered redirect URI. Sign-in always runs on this address, so the redirect sent to eToro
+// matches the registration exactly whichever address the visitor came in on.
+const SITE = "https://copier-dashboard-mu.vercel.app";
+function redirectUri() { return SITE + REDIRECT_PATH; }
 
 async function tokenRequest(form) {
   const d = await discovery();
@@ -81,7 +80,10 @@ async function tokenRequest(form) {
 
 /* /api/auth/login: start the sign-in. */
 async function startLogin(req, res) {
-  const d = await discovery(), verifier = rand(48), state = rand(24), nonce = rand(24), redirect = redirectUri(req);
+  if (String(req.headers["x-forwarded-host"] || req.headers.host || "") !== new URL(SITE).host) {
+    res.statusCode = 302; res.setHeader("Location", SITE + "/api/auth/login"); return res.end();
+  }
+  const d = await discovery(), verifier = rand(48), state = rand(24), nonce = rand(24), redirect = redirectUri();
   addCookie(res, TX + "=" + seal({ verifier, state, nonce, redirect, at: Date.now() }) + attrs(600));
   const u = new URL(d.authorization_endpoint);
   u.search = new URLSearchParams({ response_type: "code", client_id: process.env.ETORO_CLIENT_ID, redirect_uri: redirect, scope: SCOPES, state, nonce,
