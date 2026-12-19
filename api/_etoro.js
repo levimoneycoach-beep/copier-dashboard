@@ -86,9 +86,22 @@ async function buildViewModel() {
   const mirrors = cp.mirrors || [];
 
   // Instruments held inside copies
-  const instIds = [...new Set(mirrors.flatMap((m) => (m.positions || []).map((p) => pick(p, "instrumentID", "instrumentId"))))];
+  const heldIds = [...new Set(mirrors.flatMap((m) => (m.positions || []).map((p) => pick(p, "instrumentID", "instrumentId"))))];
+  // Closed trades of the last year (eToro keeps up to a year here), for the History page and Closed this month.
+  let trades = [];
+  try {
+    const yearAgo = new Date(Date.now() - 364 * 864e5).toISOString().slice(0, 10);
+    const h = await getTradeHistory(yearAgo);
+    trades = Array.isArray(h) ? h : h.trades || h.items || h.data || h.closedPositions || [];
+    console.log("trade history: " + trades.length + " closed trades (answer keys: " + (Array.isArray(h) ? "array" : Object.keys(h).join(",")) + "; trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
+  } catch (e) { console.error("trade history", e.status || "", e.message); }
+  const mirrorUser = {}; mirrors.forEach((m) => { mirrorUser[m.mirrorID] = m.parentUsername; });
+  const tradeUser = (t) => mirrorUser[pickAny(t, ["mirrorID", "mirrorId", "MirrorID"])] || null;
+  const tradeInst = (t) => pickAny(t, ["instrumentID", "instrumentId", "InstrumentID"]);
+  const closedIds = [...new Set(trades.filter(tradeUser).map(tradeInst).filter((x) => x !== undefined))];
+  const instIds = heldIds.concat(closedIds.filter((x) => heldIds.indexOf(x) < 0));
   const [instData, rateData, typeData, indData] = instIds.length
-    ? await Promise.all([getInstruments(instIds), getRates(instIds), getInstrumentTypes().catch((e) => { console.error("instrument types", e.status || "", e.message); return {}; }), getIndustries().catch((e) => { console.error("stocks industries", e.status || "", e.message); return {}; })])
+    ? await Promise.all([getInstruments(instIds), getRates(heldIds), getInstrumentTypes().catch((e) => { console.error("instrument types", e.status || "", e.message); return {}; }), getIndustries().catch((e) => { console.error("stocks industries", e.status || "", e.message); return {}; })])
     : [{ instrumentDisplayDatas: [] }, { rates: [] }, {}, {}];
   const typeName = {}, industryName = {};
   (typeData.instrumentTypes || []).forEach((t) => { typeName[t.instrumentTypeID] = t.instrumentTypeDescription; });
@@ -203,16 +216,25 @@ async function buildViewModel() {
   // Closed trades this month. Close reason is not in the API, so take profit and stop loss
   // are inferred from the close rate reaching the set take-profit or stop-loss rate.
   const CLOSED = { tp: [0, 0], sl: [0, 0], other: [0, 0] };
-  const start = new Date(); start.setUTCDate(1);
-  try {
-    const hist = await getTradeHistory(start.toISOString().slice(0, 10));
-    (Array.isArray(hist) ? hist : hist.trades || hist.items || []).forEach((t) => {
-      const tp = t.takeProfitRate && (t.isBuy ? t.closeRate >= t.takeProfitRate : t.closeRate <= t.takeProfitRate);
-      const sl = t.stopLossRate && (t.isBuy ? t.closeRate <= t.stopLossRate : t.closeRate >= t.stopLossRate);
-      const k = tp ? "tp" : sl ? "sl" : "other";
-      CLOSED[k][0]++; CLOSED[k][1] += t.netProfit || 0;
-    });
-  } catch (e) { /* history is optional: the page still loads */ }
+  const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
+  const ymd = (x) => { const d = new Date(x); return isNaN(d) ? "" : d.toISOString().slice(0, 10); };
+  // History: positions opened (from the open positions) and closed (from trade history, only those that belong to a copy position).
+  const HIST = [], anyMirror = trades.some((t) => pickAny(t, ["mirrorID", "mirrorId", "MirrorID"]) !== undefined);
+  POS.forEach((r) => { if (r[11]) HIST.push([ymd(r[11]), r[1], "open", r[0], r[3], r[4], r[9], null, ""]); });
+  trades.forEach((t) => {
+    const user = tradeUser(t), sym = symById[tradeInst(t)];
+    const closedAt = pickAny(t, ["closeTimestamp", "closeDateTime", "closeDate"]);
+    const tp = t.takeProfitRate && (t.isBuy ? t.closeRate >= t.takeProfitRate : t.closeRate <= t.takeProfitRate);
+    const sl = t.stopLossRate && (t.isBuy ? t.closeRate <= t.stopLossRate : t.closeRate >= t.stopLossRate);
+    if ((user || !anyMirror) && new Date(closedAt) >= start) { const k = tp ? "tp" : sl ? "sl" : "other"; CLOSED[k][0]++; CLOSED[k][1] += t.netProfit || 0; }
+    if (!user || !sym || !ymd(closedAt)) return;
+    const units = pickAny(t, ["units", "Units"]) || 0, amt = pickAny(t, ["investment", "amount", "initialInvestment", "Amount"]) || 0;
+    const ct = new Date(closedAt);
+    if (ct.getTime() >= weekAgo) FEED.push([user, "sold", sym, tp ? "Take profit" : sl ? "Stop loss" : "", "closed the position", ct.toISOString().slice(11, 16), fmtDate(closedAt), ct.getTime()]);
+    HIST.push([ymd(closedAt), user, "close", sym, units, t.closeRate || 0, amt, typeof t.netProfit === "number" ? Math.round(t.netProfit * 100) / 100 : null, tp ? "Take profit" : sl ? "Stop loss" : ""]);
+  });
+  FEED.sort((a, b) => b[7] - a[7]);
+  console.log("history rows: " + HIST.length + " (closed trades in copy positions: " + HIST.filter((h) => h[2] === "close").length + ")");
 
   // Projected income: dividends per share for held stocks and ETFs. Optional: the page loads without it.
   let DIVS = {}, DIVON = false;
@@ -222,7 +244,7 @@ async function buildViewModel() {
     if (d) { DIVS = d; DIVON = true; }
   } catch (e) { /* dividend data is optional */ }
 
-  return { INV, INS, POS, COPIES, FEED, CLOSED, DIVS, DIVON, ACCT, ACCOUNT: acct() };
+  return { INV, INS, POS, COPIES, FEED, CLOSED, HIST, DIVS, DIVON, ACCT, ACCOUNT: acct() };
 }
 
 async function candles(id) {
