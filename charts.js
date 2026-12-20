@@ -81,6 +81,7 @@ function phGet(id) { try { var v = localStorage.getItem(phKey(id)); return v ? J
 function phPut(id, rows) { try { localStorage.setItem(phKey(id), JSON.stringify(rows)); } catch (e) {} }
 function phTidy() { try { var today = "cd_ph_" + new Date().toISOString().slice(0, 10) + "_"; Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cd_ph_") === 0 && k.indexOf(today) !== 0) localStorage.removeItem(k); }); } catch (e) {} }
 function rebuildChart(hero, id, title, user, refs) {
+  if (!COPIES.length || !POS.length) return; // nothing to draw for an account with no copy positions
   var rows = POS.filter(function (r) { return (!user || r[1] === user) && INS[r[0]] && r[9] !== null && r[9] !== undefined; });
   var cash = 0; COPIES.forEach(function (c) { if (!user || c[0] === user) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
   var nowVal = function (r) { var dir = r[8] === false ? -1 : 1; return Math.max(0, r[9] + dir * (INS[r[0]].p - r[4]) * r[3]); };
