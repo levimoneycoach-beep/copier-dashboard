@@ -37,3 +37,4 @@ main{min-width:0}
 
 .mmorebtn{display:none}
 @media (max-width:860px){.mmore{display:none}.mmore.open{display:block}.mmorebtn{display:block;text-align:center;margin:8px 0 28px}.mmorebtn button{font:inherit;padding:10px 16px;border:1px solid var(--line);background:#fff;border-radius:6px}}
+.spreadbox{margin:0 0 16px}.spreadbox>summary{cursor:pointer;color:#3d7a17;font-weight:600;padding:6px 0}.spreadbox[open]>summary{margin-bottom:10px}

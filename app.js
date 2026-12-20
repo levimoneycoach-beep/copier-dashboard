@@ -68,10 +68,10 @@ function renderHome() {
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
     '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
     (typeof cdInvestorBar === "function" ? '<p class="barlabel">Your copied money by Pro Investor</p>' + cdInvestorBar() : '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div>") + "</section>";
-  if (typeof cdSinceLastVisit === "function") out += cdSinceLastVisit();
-  /* Latest changes first, right under the summary. */
+  /* Changes: since your last visit, latest changes and closed trades this month. Shown after your positions. */
+  var changes = typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "";
   var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
-  out += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
+  changes += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
     '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
     '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="' + (CLOSED.tp[1] ? "up" : "") + '">' + signed(CLOSED.tp[1]) + '</em></div>' +
     '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="' + (CLOSED.sl[1] ? "down" : "") + '">' + signed(CLOSED.sl[1]) + '</em></div>' +
@@ -79,7 +79,7 @@ function renderHome() {
     '<div class="net ' + (net > 0 ? "pos" : net < 0 ? "neg" : "") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div></section></div>";
 
   out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
-    " Pro Investors. Click any instrument to see every position.</p></div>" + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) +
+    " Pro Investors. Click any instrument to see every position.</p></div>" + '<details class="spreadbox"><summary>Positions by sector and asset type</summary>' + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) + "</details>" +
     '<div class="holdtools"><input type="search" data-holdsearch placeholder="Find an instrument, e.g. NVDA" aria-label="Find an instrument">' + (typeof cdCsvButton === "function" ? cdCsvButton("holdings") : "") + "</div>" +
     '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>';
   H.forEach(function (x, i) {
@@ -92,9 +92,10 @@ function renderHome() {
       '</span></td><td class="hide-sm"><span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
   });
   out += '</tbody></table><p class="secnote nofind" hidden>No instrument matches that.</p>' + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
-  if (typeof incomeSection === "function") out += '<div class="mmore">' + incomeSection() + "</div>";
+  out += changes;
+  var income = typeof incomeSection === "function" ? '<div class="mmore">' + incomeSection() + "</div>" : "";
 
-  if (typeof cdHomeInvestors === "function") out += cdHomeInvestors() + '<div class="mmore">' + cdStopLossList() + "</div>"; else {
+  if (typeof cdHomeInvestors === "function") out += cdHomeInvestors() + income + '<div class="mmore">' + cdStopLossList() + "</div>"; else {
   out += '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>Click an investor to see your copy position</p></div>' +
     '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Invested</th><th>Value</th><th class="hide-sm">Return</th><th class="hide-sm">Dividends received</th><th></th></tr></thead><tbody>';
   COPIES.forEach(function (c) {
@@ -102,7 +103,7 @@ function renderHome() {
     out += '<tr class="link" data-href="' + href + '"><td>' + person(c[0], '<span class="nm">' + esc(INV[c[0]].style) + "</span>") + '</td><td class="hide-sm">' + money(c[1], 0) + "</td><td>" + money(c[2]) +
       '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm gold">' + money(c[5]) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View copy position </span>&rsaquo;</a></td></tr>';
   });
-  out += "</tbody></table></section>";
+  out += "</tbody></table></section>" + income;
   }
 
   if (typeof cdMonthly === "function") out += '<div class="mmore">' + cdMonthly() + "</div>";
