@@ -14,6 +14,13 @@ function renderHistory(q) {
   var rows = HIST.filter(function (h) { return (!fu || h[1] === fu) && (!fs || h[3] === fs) && (!ft || h[2] === ft); })
     .sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
   var closes = rows.filter(function (h) { return h[2] === "close"; }), net = closes.reduce(function (s, h) { return s + (h[7] || 0); }, 0);
+  /* When eToro lists no closed trades for these copies (its Demo history leaves copied trades out), show eToro's
+     own per-copy total of closed trades instead, so it is clear closes happened. */
+  if (!HIST.some(function (h) { return h[2] === "close"; })) {
+    var withClosed = COPIES.filter(function (c) { return c[11] !== null && c[11] !== undefined && c[11] !== 0 && (!fu || c[0] === fu); });
+    if (withClosed.length) out += '<div class="editnote"><p>eToro\'s trade history' + (CD.account === "demo" ? " for a demo account" : "") + " doesn't list the trades closed inside your copy positions, so they can't be shown one by one. eToro's own totals for them:</p><p>" +
+      withClosed.map(function (c) { return '<a href="' + ilink(c[0]) + '">' + esc(c[0]) + '</a> <b class="' + (c[11] >= 0 ? "up" : "down") + '">' + signed(c[11]) + "</b>"; }).join(" &middot; ") + "</p></div>";
+  }
   out += '<p class="hsum"><b>' + rows.length + "</b> trade" + (rows.length === 1 ? "" : "s") + (closes.length ? ' &middot; Net on ' + closes.length + ' closed: <b class="' + (net >= 0 ? "up" : "down") + '">' + signed(net) + "</b>" : "") + "</p>";
   if (!rows.length) return '<section class="sec">' + out + '<p class="editnote">No trades match these filters.</p></section>';
   if (FEES) {

@@ -149,7 +149,7 @@ function cdClean(d) {
   });
   (d.COPIES || []).forEach(function (c) {
     if (out.INV[c[0]] && cdNum(c[1]) !== null && cdNum(c[2]) !== null)
-      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7]), cdNum(c[8]), cdNum(c[9]), cdNum(c[10])]);
+      out.COPIES.push([c[0], c[1], c[2], cdNum(c[3]), cdNum(c[4]), cdNum(c[5]), cdNum(c[6]), cdNum(c[7]), cdNum(c[8]), cdNum(c[9]), cdNum(c[10]), cdNum(c[11])]);
   });
   (d.POS || []).forEach(function (r) {
     if (out.INS[r[0]] && out.INS[r[0]].p !== null && out.INV[r[1]] && cdNum(r[3]) !== null && cdNum(r[4]) !== null)

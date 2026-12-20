@@ -217,7 +217,9 @@ async function buildViewModel() {
     const invested = m.initialInvestment + (m.depositSummary || 0) - (m.withdrawalSummary || 0);
     // c[8], c[9]: the same figures eToro's portfolio shows for open positions: amount invested and unrealised P&L (USD).
     COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount,
-      Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100, Math.round(chg * 100) / 100]);
+      Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100, Math.round(chg * 100) / 100,
+      // c[11]: eToro's own total net profit of all positions closed in this copy (closedPositionsNetProfit).
+      typeof m.closedPositionsNetProfit === "number" ? Math.round(m.closedPositionsNetProfit * 100) / 100 : null]);
   });
   // The whole account, from the same answer: positions you opened yourself (not in a copy) and cash.
   const own = cp.positions || [];
@@ -233,7 +235,7 @@ async function buildViewModel() {
   ACCT.totalInvested = Math.round((sum(own, (p) => p.amount) + sum(mirrors, (m) => sum(m.positions, (p) => p.amount)) +
     sum(mirrors, (m) => (m.availableAmount || 0) - (m.closedPositionsNetProfit || 0)) +
     sum((cp.ordersForOpen || []).filter((o) => !o.mirrorID), (o) => (o.amount || 0) + (o.totalExternalCosts || 0)) + sum(cp.orders, (o) => o.amount)) * 100) / 100;
-  console.log("closed in copies (eToro closedPositionsNetProfit): present on " + mirrors.filter((m) => typeof m.closedPositionsNetProfit === "number").length + " of " + mirrors.length + " copies");
+  console.log("closed in copies (eToro closedPositionsNetProfit): present on " + mirrors.filter((m) => typeof m.closedPositionsNetProfit === "number").length + " of " + mirrors.length + " copies, non-zero on " + mirrors.filter((m) => m.closedPositionsNetProfit).length);
   { // Diagnostics (field names and counts only): where dividends show up.
     const all = mirrors.flatMap((m) => m.positions || []).concat(own);
     const fees = all.filter((p) => typeof p.totalFees === "number"), neg = fees.filter((p) => p.totalFees < 0);
