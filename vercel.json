@@ -7,7 +7,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(changes|pro-investors|faq|instrument|investor|history)",
+      "source": "/(changes|pro-investors|faq|instrument|investor|history|insights)",
       "destination": "/index.html"
     }
   ],

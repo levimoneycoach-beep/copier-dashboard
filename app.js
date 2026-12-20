@@ -108,17 +108,20 @@ function renderHome() {
   out += "</tbody></table></section>" + income;
   }
 
-  // Insights, folded at the bottom: plain facts about the positions, stop-loss distance, month by month, since your last visit.
-  out += '<details class="insights"><summary>Insights</summary>' + insightFacts(H, tot) +
-    (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "") +
-    (typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "") + "</details>";
   // Phones: Projected income stays folded until asked for.
   out += '<p class="mmorebtn"><button type="button" data-mmore>Show more: projected income</button></p>';
   return out;
 }
 
 /* Everything you hold split by asset type and by sector, across all copy positions (same bars as the safety card). */
-/* Facts about the positions, for Insights. Descriptive only: no suggestion to buy, sell or change a copy. */
+/* Copy insights page: facts about the positions, distance to each copy stop-loss, month by month, since your last visit. */
+function renderInsights() {
+  var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
+  return '<section class="sec"><h1>Copy insights</h1><p class="lede">Plain facts about your copy positions. Not investment advice.</p></section>' + insightFacts(H, tot) +
+    (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "") +
+    (typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "");
+}
+/* Facts about the positions, for Copy insights. Descriptive only: no suggestion to buy, sell or change a copy. */
 function insightFacts(H, tot) {
   if (!H.length || !tot) return "";
   var f = [], pc = function (x) { return (x / tot * 100).toFixed(0) + "%"; };
@@ -298,11 +301,11 @@ function renderFaq() {
   return out + "</section>";
 }
 
-var VIEWS = { "": renderHome, changes: renderChanges, "pro-investors": renderPros, faq: renderFaq };
+var VIEWS = { "": renderHome, changes: renderChanges, insights: renderInsights, "pro-investors": renderPros, faq: renderFaq };
 /* Renders the page for the current address. Called by main.js once the data layer has loaded. */
 function renderPage() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), m = document.getElementById("view"), q = new URLSearchParams(location.search), html, title = "";
-  if (VIEWS[path]) { html = VIEWS[path](); title = { "": "Home", changes: "Latest moves", history: "Transaction history", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path]; }
+  if (VIEWS[path]) { html = VIEWS[path](); title = { "": "Home", changes: "Latest moves", history: "Transaction history", insights: "Copy insights", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path]; }
   else if (path === "instrument") { var s = (q.get("s") || "").toUpperCase().slice(0, 20); html = renderInstrument(s); title = INS[s] ? s : "Not found"; }
   else if (path === "investor") { var u = (q.get("u") || "").slice(0, 40); html = renderInvestor(u); title = copyOf(u) ? u : "Not found"; }
   else { html = '<h1>Not found</h1><p class="lede"><a href="/">Back to Home</a></p>'; title = "Not found"; }
