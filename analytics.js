@@ -6,7 +6,15 @@ window.va("beforeSend", function (ev) {
   try { var u = new URL(ev.url); u.search = ""; u.hash = ""; ev.url = u.toString(); } catch (e) {}
   return ev;
 });
-function cdTrack(name, data) { try { window.va("event", { name: name, data: data || {} }); } catch (e) {} }
+/* Each action is sent twice: as a custom event (shown on Vercel Pro) and as a page view of an /e/... address,
+   which the current plan does show, under Pages. Example: Visit {data: "signed in", account: "demo"} -> /e/visit/signed-in/demo. */
+function cdSlug(x) { return String(x).toLowerCase().replace(/\+/g, "plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+function cdTrack(name, data) {
+  data = data || {};
+  try { window.va("event", { name: name, data: data }); } catch (e) {}
+  var path = "/e/" + [cdSlug(name)].concat(Object.keys(data).map(function (k) { return cdSlug(data[k]); })).join("/");
+  try { window.va("pageview", { route: path, path: path }); } catch (e) {}
+}
 /* Once per browser tab session, so a refresh does not count twice. */
 function cdTrackOnce(name, data) {
   var k = "cd_t_" + name + "_" + JSON.stringify(data || {});
