@@ -16,7 +16,9 @@ async function view(token, account) {
   if (MEMO.size > 200) MEMO.delete(MEMO.keys().next().value);
   return v;
 }
+const limited = require("./_limit");
 module.exports = async (req, res) => {
+  if (limited(req, res, 60)) return;
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "Only GET is allowed" });
   // The terms must be accepted first (see api/terms/accept.js).

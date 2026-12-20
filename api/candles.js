@@ -1,7 +1,9 @@
 /* Daily and hourly closing prices for one instrument, for the graphs. */
 const { enabled, candles, withToken } = require("./_etoro");
 const sso = require("./_sso");
+const limited = require("./_limit");
 module.exports = async (req, res) => {
+  if (limited(req, res, 120)) return;
   res.setHeader("Cache-Control", "private, max-age=300");
   if (req.method !== "GET") return res.status(405).json({ error: "Only GET is allowed" });
   const id = String(req.query.instrumentId || "");
