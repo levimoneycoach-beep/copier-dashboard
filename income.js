@@ -111,7 +111,18 @@ function cdAuthBar() {
     if (url.indexOf("/api/portfolio") === 0) {
       var pick = ""; try { pick = localStorage.getItem("cd_account") || ""; } catch (e) {}
       var got = function (d) { CD.account = d && d.ACCOUNT === "demo" ? "demo" : "real"; return d; };
-      return baseJson("/api/portfolio?account=" + (pick === "real" || pick === "demo" ? pick : "auto")).then(got, function (err) {
+      // With no choice made, use the account the server picked earlier in this tab session (skips reading both).
+      var auto = ""; try { auto = sessionStorage.getItem("cd_auto") || ""; } catch (e) {}
+      var acc = pick === "real" || pick === "demo" ? pick : auto === "real" || auto === "demo" ? auto : "auto";
+      var key = "cd_pf_" + acc, cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) {}
+      var save = function (d) { try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); if (acc === "auto" && d && d.ACCOUNT) sessionStorage.setItem("cd_auto", d.ACCOUNT); } catch (e) {} return d; };
+      // Pages open at once from what this tab already loaded (up to 15 minutes old) and refresh it quietly for the next page.
+      if (cached && cached.d && Date.now() - cached.t < 15 * 60e3) {
+        if (Date.now() - cached.t > 60e3) baseJson("/api/portfolio?account=" + acc).then(save, function () {});
+        return Promise.resolve(got(cached.d));
+      }
+      return baseJson("/api/portfolio?account=" + acc).then(save).then(got, function (err) {
         // eToro refused the demo account (demo access not granted at sign-in): show the real account instead.
         if (pick !== "demo") throw err;
         CD.demoDenied = true; try { localStorage.setItem("cd_account", "real"); } catch (e) {}
@@ -125,7 +136,7 @@ function cdAuthBar() {
     var a = e.target.closest && e.target.closest("[data-account]");
     if (!a) return;
     e.preventDefault();
-    try { localStorage.setItem("cd_account", a.getAttribute("data-account")); } catch (x) {}
+    try { localStorage.setItem("cd_account", a.getAttribute("data-account")); sessionStorage.clear(); } catch (x) {}
     location.reload();
   });
 })();
@@ -175,4 +186,10 @@ document.addEventListener("click", function (e) {
   if (!b) return;
   Array.prototype.forEach.call(document.querySelectorAll(".mmore"), function (x) { x.classList.add("open"); });
   b.parentNode.removeChild(b);
+});
+
+/* Signing out clears what this tab kept. */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest('a[href="/api/auth/logout"]');
+  if (a) try { sessionStorage.clear(); } catch (x) {}
 });
