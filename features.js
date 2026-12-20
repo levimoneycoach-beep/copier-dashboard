@@ -108,7 +108,7 @@ function cdSinceLastVisit() {
   var added = v.now.syms.filter(function (s) { return !before[s]; }), gone = (p.syms || []).filter(function (s) { return !now[s]; });
   var list = function (a) { return a.slice(0, 6).map(function (s) { return '<a href="/instrument?s=' + encodeURIComponent(s) + '">' + esc(s) + "</a>"; }).join(", ") + (a.length > 6 ? " and " + (a.length - 6) + " more" : ""); };
   return '<section class="sec visit"><div class="sechead"><h2>Since your last visit</h2><p>' + cdWhen(p.t) + "</p></div><ul>" +
-    "<li>Value of your copy positions: <b class=\"" + (dv > 0 ? "gain" : dv < 0 ? "loss" : "") + '">' + signed(dv) + "</b> (" + money(p.val) + " then, " + money(v.now.val) + " now)</li>" +
+    "<li class=\"visitpl\">Value of your copy positions " + pill(dv, signed(dv) + (p.val ? " (" + pct(dv / p.val * 100) + ")" : "")) + " <span class=\"muted\">" + money(p.val) + " then, " + money(v.now.val) + " now</span></li>" +
     "<li>Your investors made " + (trades.length ? bought + " buy" + (bought === 1 ? "" : "s") + (sold ? " and " + sold + " sell" + (sold === 1 ? "" : "s") : "") + ' <a href="/changes">See them</a>' : "no new trades") + "</li>" +
     (added.length ? "<li>New in your holdings: " + list(added) + "</li>" : "") + (gone.length ? "<li>No longer held: " + list(gone) + "</li>" : "") + "</ul></section>";
 }

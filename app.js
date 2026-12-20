@@ -117,9 +117,48 @@ function renderHome() {
 /* Copy insights page: facts about the positions, distance to each copy stop-loss, month by month, since your last visit. */
 function renderInsights() {
   var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
-  return '<section class="sec"><h1>Copy insights</h1><p class="lede">Plain facts about your copy positions. Not investment advice.</p></section>' + insightFacts(H, tot) +
-    (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "") +
-    (typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "");
+  var visit = typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "";
+  if (!visit && CD.source === "etoro") visit = '<section class="sec visit"><div class="sechead"><h2>Since your last visit</h2></div><p class="secnote">This visit is now saved in this browser. From your next visit, the change in value shows here.</p></section>';
+  return '<section class="sec"><h1>Copy insights</h1><p class="lede">Plain facts about your copy positions. Not investment advice.</p></section>' + visit +
+    insightFacts(H, tot) + investorFacts() +
+    (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "");
+}
+/* Per investor: their eToro risk score and return this year next to your money with them, your result, and how many open positions are in profit. */
+function investorFacts() {
+  if (!COPIES.length) return "";
+  var val = COPIES.reduce(function (s, c) { return s + (c[2] || 0); }, 0) || 1, now = Date.now();
+  var rows = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); }).map(function (c) {
+    var i = INV[c[0]] || {}, ps = POS.filter(function (r) { return r[1] === c[0] && INS[r[0]]; });
+    var win = ps.filter(function (r) { return (r[8] === false ? -1 : 1) * (INS[r[0]].p - r[4]) > 0; }).length;
+    var ages = ps.map(function (r) { return r[11] ? (now - r[11]) / 864e5 : null; }).filter(function (x) { return x !== null; });
+    return { n: c[0], risk: i.risk, yr: i.yr, share: (c[2] || 0) / val * 100, ret: c[1] ? ((c[2] - c[1]) / c[1] * 100) : null, win: win, cnt: ps.length,
+      age: ages.length ? ages.reduce(function (s, x) { return s + x; }, 0) / ages.length : null };
+  });
+  var rated = rows.filter(function (r) { return r.risk !== null && r.risk !== undefined; });
+  var wRisk = rated.length ? rated.reduce(function (s, r) { return s + r.risk * r.share; }, 0) / rated.reduce(function (s, r) { return s + r.share; }, 0) : null;
+  var all = POS.filter(function (r) { return INS[r[0]]; }), allWin = all.filter(function (r) { return (r[8] === false ? -1 : 1) * (INS[r[0]].p - r[4]) > 0; }).length;
+  var ages = all.map(function (r) { return r[11] ? (now - r[11]) / 864e5 : null; }).filter(function (x) { return x !== null; });
+  var f = [];
+  if (wRisk !== null) f.push("Your money-weighted eToro risk score across the investors you copy is " + wRisk.toFixed(1) + " (eToro scores 1 to 10).");
+  if (all.length) f.push(allWin + " of your " + all.length + " open positions (" + (allWin / all.length * 100).toFixed(0) + "%) are in profit right now.");
+  if (ages.length) f.push("Open positions have been held " + Math.round(ages.reduce(function (s, x) { return s + x; }, 0) / ages.length) + " days on average.");
+  if (rated.length > 1) {
+    var hi = rated.slice().sort(function (a, b) { return b.risk - a.risk; })[0], lo = rated.slice().sort(function (a, b) { return a.risk - b.risk; })[0];
+    var top = function (n) { return H_top(n); };
+    if (hi.n !== lo.n) f.push("Highest risk score: " + hi.n + " (" + hi.risk + "), biggest holdings " + top(hi.n) + ". Lowest: " + lo.n + " (" + lo.risk + "), biggest holdings " + top(lo.n) + ".");
+  }
+  return '<section class="sec"><div class="sechead"><h2>Your investors, side by side</h2><p>Risk score and return this year from eToro</p></div>' +
+    (f.length ? '<ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+    '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their year</th><th>Your result</th><th class="hide-sm">In profit</th></tr></thead><tbody>' +
+    rows.map(function (r) {
+      return '<tr class="link" data-href="' + ilink(r.n) + '"><td>' + person(r.n, '<span class="nm only-sm">Risk ' + num(r.risk) + " · " + r.win + "/" + r.cnt + " in profit</span>") + "</td><td>" + r.share.toFixed(0) + "%</td>" +
+        '<td class="hide-sm">' + num(r.risk) + '</td><td class="hide-sm">' + (r.yr === null || r.yr === undefined ? "n/a" : pct(r.yr)) + "</td><td>" + (r.ret === null ? "n/a" : pill(r.ret, pct(r.ret))) + '</td><td class="hide-sm">' + r.win + " of " + r.cnt + "</td></tr>";
+    }).join("") + "</tbody></table></section>";
+}
+/* The three biggest instruments, by your money, in one investor's copy. */
+function H_top(n) {
+  var by = {}; POS.forEach(function (r) { if (r[1] === n && INS[r[0]]) by[r[0]] = (by[r[0]] || 0) + r[3] * INS[r[0]].p; });
+  return Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 3).join(", ") || "none";
 }
 /* Facts about the positions, for Copy insights. Descriptive only: no suggestion to buy, sell or change a copy. */
 function insightFacts(H, tot) {
