@@ -45,3 +45,5 @@ main{min-width:0}
 .insights>summary::after{content:" +";color:var(--brand)}
 .insights[open]>summary::after{content:" \2013"}
 .facts{margin:0 0 8px 18px;line-height:1.7}
+.brandicon{display:block;width:44px;height:44px;border-radius:10px;margin-bottom:10px}
+@media (max-width:860px){.topbar .brandicon{display:inline-block;width:22px;height:22px;border-radius:5px;margin:0 7px 0 0;vertical-align:-5px}}
