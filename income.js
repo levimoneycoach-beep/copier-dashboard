@@ -168,3 +168,11 @@ document.addEventListener("click", function (e) {
   try { localStorage.setItem("cd_kind", a.getAttribute("data-kind")); } catch (x) {}
   location.reload();
 });
+
+/* Phones: "Show more" opens the folded Home sections. */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-mmore]");
+  if (!b) return;
+  Array.prototype.forEach.call(document.querySelectorAll(".mmore"), function (x) { x.classList.add("open"); });
+  b.parentNode.removeChild(b);
+});

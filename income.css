@@ -34,3 +34,6 @@ tr.xtra{display:none}
 main{min-width:0}
 .sub2x{font-size:13px;color:var(--muted);margin:6px 0 0}
 .rbnote{margin:-10px 0 24px;color:var(--muted);font-size:13px;line-height:1.45}
+
+.mmorebtn{display:none}
+@media (max-width:860px){.mmore{display:none}.mmore.open{display:block}.mmorebtn{display:block;text-align:center;margin:8px 0 28px}.mmorebtn button{font:inherit;padding:10px 16px;border:1px solid var(--line);background:#fff;border-radius:6px}}

@@ -108,6 +108,7 @@ async function buildViewModel() {
   try {
     const yearAgo = new Date(Date.now() - 364 * 864e5).toISOString().slice(0, 10);
     trades = await getTradeHistory(yearAgo);
+    console.log("trade history links: copied (parentPositionId set) " + trades.filter((t) => t.parentPositionId).length + ", socialTradeId set " + trades.filter((t) => t.socialTradeId).length + ", socialTradeId matches a copy " + trades.filter((t) => mirrors.some((m) => m.mirrorID === t.socialTradeId)).length + ", mirrors " + mirrors.length);
     console.log("trade history: " + trades.length + " closed trades (trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
   } catch (e) { console.error("trade history", e.status || "", e.message); }
   const mirrorUser = {}; mirrors.forEach((m) => { mirrorUser[m.mirrorID] = m.parentUsername; });
