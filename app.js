@@ -64,6 +64,7 @@ function renderHome() {
 
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
     '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time</p><p class=\"sub2x\">On " + money(inv, 0) + " you put in, open and closed trades included.</p>" +
+    (ACCT && ACCT.totalInvested && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">eToro\'s Total invested for this ' + (CD.account === "demo" ? "demo " : "") + "account: " + money(ACCT.totalInvested) + ".</p>" : "") +
     "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
     '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
@@ -76,7 +77,8 @@ function renderHome() {
     '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="' + (CLOSED.tp[1] ? "up" : "") + '">' + signed(CLOSED.tp[1]) + '</em></div>' +
     '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="' + (CLOSED.sl[1] ? "down" : "") + '">' + signed(CLOSED.sl[1]) + '</em></div>' +
     '<div><b>' + CLOSED.other[0] + '</b><span>Other closes</span><em class="' + (CLOSED.other[1] > 0 ? "up" : CLOSED.other[1] < 0 ? "down" : "") + '">' + signed(CLOSED.other[1]) + "</em></div></div>" +
-    '<div class="net ' + (net > 0 ? "pos" : net < 0 ? "neg" : "") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div></section></div>";
+    '<div class="net ' + (net > 0 ? "pos" : net < 0 ? "neg" : "") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div>" +
+    (ACCT && ACCT.closedNet !== null && ACCT.closedNet !== undefined && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="secnote">All time, eToro counts ' + signed(ACCT.closedNet) + " from trades closed in your copy positions.</p>" : "") + "</section></div>";
 
   out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
     " Pro Investors. Click any instrument to see every position.</p></div>" + '<details class="spreadbox"><summary>Positions by sector and asset type</summary>' + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) + "</details>" +

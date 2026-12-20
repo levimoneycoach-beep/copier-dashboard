@@ -62,7 +62,14 @@ const getPeople = (usernames) => get("/api/v1/user-info/people", { usernames: us
 // Not a ranking endpoint: it describes one investor and orders no one.
 const getTradeInfo = (username) => get("/api/v1/user-info/people/" + encodeURIComponent(username) + "/tradeinfo", { period: "CurrYear" });
 // Closed trades since minDate (under 1 year): netProfit, closeRate, closeTimestamp, takeProfitRate, stopLossRate, isBuy, instrumentId
-const getTradeHistoryPage = (minDate, page) => get(acct() === "demo" ? "/api/v1/trading/info/demo/trade/history" : "/api/v1/trading/info/trade/history", { minDate: minDate, page: page, pageSize: 500 });
+// Demo path as documented by eToro (changelog May 31 2026): /api/v1/trading/info/trade/demo/history;
+// the older /info/demo/trade/history is tried only if that one is not found.
+const getTradeHistoryPage = async (minDate, page) => {
+  const q = { minDate: minDate, page: page, pageSize: 500 };
+  if (acct() !== "demo") return get("/api/v1/trading/info/trade/history", q);
+  try { return await get("/api/v1/trading/info/trade/demo/history", q); }
+  catch (e) { if (e.status !== 404) throw e; console.log("trade history: documented demo path not found, using the older one"); return get("/api/v1/trading/info/demo/trade/history", q); }
+};
 // Up to 10 pages of 500 (5,000 closed trades in a year); stops at the first page that is not full.
 async function getTradeHistory(minDate) {
   let all = [];
@@ -218,6 +225,15 @@ async function buildViewModel() {
   own.forEach((p) => { ownAmt += p.amount || 0; ownPnl += (p.unrealizedPnL && p.unrealizedPnL.pnL) || 0; });
   const ACCT = { ownAmt: Math.round(ownAmt * 100) / 100, ownPnl: Math.round(ownPnl * 100) / 100, own: own.length,
     cash: typeof cp.credit === "number" ? Math.round(cp.credit * 100) / 100 : null };
+  // eToro's own "Total invested" (guide: Calculate Total Invested): open positions + positions in copies
+  // + each copy's available amount minus its closed-positions net profit + pending manual orders.
+  const sum = (a, f) => (a || []).reduce((t, x) => t + (f(x) || 0), 0);
+  const closedNet = sum(mirrors, (m) => m.closedPositionsNetProfit);
+  ACCT.closedNet = Math.round(closedNet * 100) / 100;
+  ACCT.totalInvested = Math.round((sum(own, (p) => p.amount) + sum(mirrors, (m) => sum(m.positions, (p) => p.amount)) +
+    sum(mirrors, (m) => (m.availableAmount || 0) - (m.closedPositionsNetProfit || 0)) +
+    sum((cp.ordersForOpen || []).filter((o) => !o.mirrorID), (o) => (o.amount || 0) + (o.totalExternalCosts || 0)) + sum(cp.orders, (o) => o.amount)) * 100) / 100;
+  console.log("closed in copies (eToro closedPositionsNetProfit): present on " + mirrors.filter((m) => typeof m.closedPositionsNetProfit === "number").length + " of " + mirrors.length + " copies");
   { // Diagnostics (field names and counts only): where dividends show up.
     const all = mirrors.flatMap((m) => m.positions || []).concat(own);
     const fees = all.filter((p) => typeof p.totalFees === "number"), neg = fees.filter((p) => p.totalFees < 0);

@@ -138,7 +138,7 @@ function cdImg(u) { return typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.tes
 function cdText(s, max) { return typeof s === "string" ? s.slice(0, max || 200) : ""; }
 function cdClean(d) {
   var out = { INV: {}, INS: {}, POS: [], COPIES: [], FEED: [], CLOSED: { tp: [0, 0], sl: [0, 0], other: [0, 0] }, HIST: [], DIVS: {}, DIVON: d.DIVON === true, ACCT: null };
-  if (d.ACCT && typeof d.ACCT === "object") out.ACCT = { ownAmt: cdNum(d.ACCT.ownAmt), ownPnl: cdNum(d.ACCT.ownPnl), own: cdNum(d.ACCT.own), cash: cdNum(d.ACCT.cash) };
+  if (d.ACCT && typeof d.ACCT === "object") out.ACCT = { ownAmt: cdNum(d.ACCT.ownAmt), ownPnl: cdNum(d.ACCT.ownPnl), own: cdNum(d.ACCT.own), cash: cdNum(d.ACCT.cash), closedNet: cdNum(d.ACCT.closedNet), totalInvested: cdNum(d.ACCT.totalInvested) };
   Object.keys(d.INS || {}).forEach(function (t) {
     var x = d.INS[t]; if (!SYM.test(t)) return;
     out.INS[t] = { n: cdText(x.n, 80) || t, p: cdNum(x.p), c: HEX.test(x.c) ? x.c : "#5b5f66", id: cdNum(x.id), img: cdImg(x.img), type: cdText(x.type, 30) || null, sec: cdText(x.sec, 40) || null };
