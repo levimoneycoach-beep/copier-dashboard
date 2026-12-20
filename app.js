@@ -70,7 +70,7 @@ function renderHome() {
     '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
     (typeof cdInvestorBar === "function" ? '<p class="barlabel">Your copied money by Pro Investor</p>' + cdInvestorBar() : '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div>") + "</section>";
   /* Changes: since your last visit, latest changes and closed trades this month. Shown after your positions. */
-  var changes = typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "";
+  var changes = "";
   var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
   changes += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
     '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
@@ -97,7 +97,7 @@ function renderHome() {
   out += changes;
   var income = typeof incomeSection === "function" ? '<div class="mmore">' + incomeSection() + "</div>" : "";
 
-  if (typeof cdHomeInvestors === "function") out += cdHomeInvestors() + income + '<div class="mmore">' + cdStopLossList() + "</div>"; else {
+  if (typeof cdHomeInvestors === "function") out += cdHomeInvestors() + income; else {
   out += '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>Click an investor to see your copy position</p></div>' +
     '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Invested</th><th>Value</th><th class="hide-sm">Return</th><th class="hide-sm">Dividends received</th><th></th></tr></thead><tbody>';
   COPIES.forEach(function (c) {
@@ -108,13 +108,35 @@ function renderHome() {
   out += "</tbody></table></section>" + income;
   }
 
-  if (typeof cdMonthly === "function") out += '<div class="mmore">' + cdMonthly() + "</div>";
-  // Phones: the extra sections stay folded until asked for.
-  out += '<p class="mmorebtn"><button type="button" data-mmore>Show more: income, stop-losses, month by month</button></p>';
+  // Insights, folded at the bottom: plain facts about the positions, stop-loss distance, month by month, since your last visit.
+  out += '<details class="insights"><summary>Insights</summary>' + insightFacts(H, tot) +
+    (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "") +
+    (typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "") + "</details>";
+  // Phones: Projected income stays folded until asked for.
+  out += '<p class="mmorebtn"><button type="button" data-mmore>Show more: projected income</button></p>';
   return out;
 }
 
 /* Everything you hold split by asset type and by sector, across all copy positions (same bars as the safety card). */
+/* Facts about the positions, for Insights. Descriptive only: no suggestion to buy, sell or change a copy. */
+function insightFacts(H, tot) {
+  if (!H.length || !tot) return "";
+  var f = [], pc = function (x) { return (x / tot * 100).toFixed(0) + "%"; };
+  var top5 = H.slice(0, 5).reduce(function (s, x) { return s + x.val; }, 0);
+  f.push("Your 5 biggest holdings (" + H.slice(0, 5).map(function (x) { return x.t; }).join(", ") + ") are " + pc(top5) + " of the money in open positions.");
+  var multi = H.filter(function (x) { return x.inv.length > 1; });
+  if (multi.length) f.push(multi.length + " of your " + H.length + " instruments are held by more than one investor you copy, " + pc(multi.reduce(function (s, x) { return s + x.val; }, 0)) + " of the money in open positions.");
+  var byPl = H.slice().sort(function (a, b) { return b.pl - a.pl; });
+  if (byPl[0] && byPl[0].pl > 0) f.push("Biggest gain in dollars: " + byPl[0].t + " " + signed(byPl[0].pl) + ".");
+  var low = byPl[byPl.length - 1]; if (low && low.pl < 0) f.push("Biggest loss in dollars: " + low.t + " " + signed(low.pl) + ".");
+  var val = 0, cash = 0; COPIES.forEach(function (c) { val += c[2] || 0; if (c[8] !== null && c[8] !== undefined) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
+  if (val && cash > 0) f.push((cash / val * 100).toFixed(0) + "% of your copy positions' value is cash not yet invested (" + money(cash, 0) + ").");
+  var big = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); })[0];
+  if (big && val) f.push("Your largest copy position is " + big[0] + ", " + ((big[2] || 0) / val * 100).toFixed(0) + "% of the total.");
+  var lev = POS.filter(function (r) { return (r[7] || 1) > 1; }).length, shorts = POS.filter(function (r) { return r[8] === false; }).length;
+  if (lev || shorts) f.push(POS.length + " open positions: " + lev + " with leverage, " + shorts + " short.");
+  return '<section class="sec"><div class="sechead"><h2>About your positions</h2><p>Facts, not advice</p></div><ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></section>";
+}
 function homeSpread(H, tot) {
   if (typeof cdSpread !== "function" || !tot) return "";
   var types = {}, secs = {};

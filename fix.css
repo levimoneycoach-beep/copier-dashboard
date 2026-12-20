@@ -1,7 +1,7 @@
 .only-sm{display:none!important}
 .lbl{display:none}
 .hold .units{color:var(--muted)}
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%;overflow-x:clip}
 @media (max-width:860px){
  .only-sm{display:block!important}
  main{overflow-x:hidden}
