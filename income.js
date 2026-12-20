@@ -193,3 +193,11 @@ document.addEventListener("click", function (e) {
   var a = e.target.closest && e.target.closest('a[href="/api/auth/logout"]');
   if (a) try { sessionStorage.clear(); } catch (x) {}
 });
+
+/* Phone header: refresh button reloads eToro data now instead of the copy kept for this tab. */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-refresh]");
+  if (!b) return;
+  try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("cd_pf_") === 0) sessionStorage.removeItem(k); }); } catch (x) {}
+  location.reload();
+});

@@ -47,3 +47,33 @@ main{min-width:0}
 .facts{margin:0 0 8px 18px;line-height:1.7}
 .brandicon{display:block;width:44px;height:44px;border-radius:10px;margin-bottom:10px}
 @media (max-width:860px){.topbar .brandicon{display:inline-block;width:22px;height:22px;border-radius:5px;margin:0 7px 0 0;vertical-align:-5px}}
+/* Brand: icon to the left of the name */
+.brand{display:flex;align-items:center;gap:10px}
+.brand .brandicon{display:block;width:40px;height:40px;border-radius:9px;margin:0;flex:none}
+.brand .bt{display:block;color:var(--ink)}
+.brand .bt span{display:block;color:var(--brand)}
+.tabbar,.tbtools{display:none}
+/* Phones: compact sticky header, bottom tab bar, bigger tap targets, no sideways scroll */
+@media (max-width:860px){
+ .topbar{display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 12px 0 0}
+ .topbar .brand{padding:10px 14px;font-size:16px;gap:8px}
+ .topbar .brand .brandicon{width:28px;height:28px;border-radius:7px}
+ .topbar .brand .bt span{display:inline;margin-left:4px}
+ .tbtools{display:flex;gap:6px}
+ .tbbtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:600 17px/1 inherit;text-decoration:none;cursor:pointer}
+ .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(251,251,249,.97);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+ .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;font-size:11px;color:var(--muted);text-decoration:none;border:0;padding:0}
+ .tabbar a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .tabbar a.on{color:var(--ink);font-weight:600}
+ .tabbar a.on svg{stroke:var(--brand)}
+ main{padding:18px 16px calc(84px + env(safe-area-inset-bottom))}
+ main,.sec,.hero{max-width:100vw}
+ table{font-size:14px}
+ td,th{padding-top:12px;padding-bottom:12px}
+ button,select,input[type=search]{min-height:44px;font-size:16px}
+ .chtabs button{min-height:36px;min-width:40px}
+ h1{font-size:24px}
+ .sechead h2{font-size:18px}
+ .sechead p{font-size:13px}
+ footer{padding-bottom:8px}
+}
