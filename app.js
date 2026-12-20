@@ -64,7 +64,7 @@ function renderHome() {
 
   var out = '<section class="hero"><div class="hero-main"><p class="label">Total value of your copy positions</p><p class="big">' + money(val) +
     '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / inv * 100) + ")</span> all time</p><p class=\"sub2x\">On " + money(inv, 0) + " you put in, open and closed trades included.</p>" +
-    (ACCT && ACCT.totalInvested && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">eToro\'s Total invested for this ' + (CD.account === "demo" ? "demo " : "") + "account: " + money(ACCT.totalInvested) + ".</p>" : "") +
+    (ACCT && ACCT.totalInvested && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">Whole ' + (CD.account === "demo" ? "demo " : "") + "account, as eToro counts Total invested: " + money(ACCT.totalInvested) + " (copy positions and your own trades).</p>" : "") +
     "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
     '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
@@ -149,7 +149,7 @@ function investorFacts() {
   }
   return '<section class="sec"><div class="sechead"><h2>Your investors, side by side</h2><p>Risk score and return this year from eToro</p></div>' +
     (f.length ? '<ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-    '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their year</th><th>Your result</th><th class="hide-sm">In profit</th></tr></thead><tbody>' +
+    '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their return this year</th><th>Your result</th><th class="hide-sm">In profit</th></tr></thead><tbody>' +
     rows.map(function (r) {
       return '<tr class="link" data-href="' + ilink(r.n) + '"><td>' + person(r.n, '<span class="nm only-sm">Risk ' + num(r.risk) + " · " + r.win + "/" + r.cnt + " in profit</span>") + "</td><td>" + (r.share > 0 && r.share < 1 ? "<1" : r.share.toFixed(0)) + "%</td>" +
         '<td class="hide-sm">' + num(r.risk) + '</td><td class="hide-sm">' + (r.yr === null || r.yr === undefined ? "n/a" : pct(r.yr)) + "</td><td>" + (r.ret === null ? "n/a" : pill(r.ret, pct(r.ret))) + '</td><td class="hide-sm">' + r.win + " of " + r.cnt + "</td></tr>";
