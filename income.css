@@ -82,3 +82,11 @@ main{min-width:0}
 body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 /* Sidebar colour runs the full height of long pages */
 @media (min-width:861px){.app{background:linear-gradient(to right,var(--side) 231px,var(--line) 231px,var(--line) 232px,transparent 232px)}}
+/* Phones: account and filter bars on one compact row each */
+@media (max-width:860px){
+ .authbar{padding:8px 10px;font-size:13px;gap:6px;margin-bottom:8px;flex-wrap:nowrap}
+ .authbar .demotag{font-size:12px;padding:2px 6px;margin:0;white-space:nowrap}
+ .authbar>span:not(.demotag){flex:1;min-width:0}
+ .authbar .signout{padding:6px 10px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}
+ .kindbar{padding:8px 10px;font-size:13px}
+}
