@@ -36,5 +36,9 @@ renderInvestor = function (n) {
     f("Buys and sells", buys + sells ? buys + " buy" + (buys === 1 ? "" : "s") + ", " + sells + " sell" + (sells === 1 ? "" : "s") : "n/a", sells ? "a sell gains when the price falls" : (buys ? "no sell (short) positions" : "")) +
     f("Copy stop-loss", (function () { var sl = slInfo(c); return sl.slv === null || isNaN(sl.slv) || !c[1] ? "n/a" : Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "%"; })(), "below the amount invested, at " + money(slInfo(c).slv)) +
     '</div><div class="spreads">' + cdSpread("By asset type", types, tot) + cdSpread("By sector", secs, tot) + "</div></section>";
-  return html.replace(mark, card + mark);
+  html = html.replace(mark, card + mark);
+  // Phones: the stop-loss and safety cards fold behind one button so the page is shorter.
+  var sl = html.indexOf('<section class="sec"><div class="sechead"><h2>Your copy stop-loss'), at = html.indexOf(mark);
+  if (sl >= 0 && at > sl) html = html.slice(0, sl) + '<p class="mmorebtn"><button type="button" data-mmore>Show stop-loss and how spread out it is</button></p><div class="mmore">' + html.slice(sl, at) + "</div>" + html.slice(at);
+  return html;
 };

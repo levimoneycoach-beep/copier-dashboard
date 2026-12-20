@@ -90,3 +90,6 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
  .authbar .signout{padding:6px 10px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}
  .kindbar{padding:8px 10px;font-size:13px}
 }
+.firsttip{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding:12px 16px;border:1px solid #cfe3b4;background:#f3f9ea;border-radius:8px;font-size:14px}
+.firsttip p{margin:0;flex:1}
+.firsttip button{flex:none;font:inherit;font-weight:600;padding:8px 14px;border:0;border-radius:6px;background:var(--brand);color:#fff;cursor:pointer}

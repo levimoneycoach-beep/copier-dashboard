@@ -80,6 +80,9 @@ function renderHome() {
     '<div class="net ' + (net > 0 ? "pos" : net < 0 ? "neg" : "") + '"><span>Net from closed trades</span><b>' + signed(net) + "</b></div>" +
     (ACCT && ACCT.closedNet !== null && ACCT.closedNet !== undefined && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="secnote">All time, eToro counts ' + signed(ACCT.closedNet) + " from trades closed in your copy positions.</p>" : "") + "</section></div>";
 
+  // First visit only: a one-line tip on how the dashboard works (dismissed for good in this browser).
+  var tipSeen = false; try { tipSeen = localStorage.getItem("cd_tip") === "1"; } catch (e) {}
+  if (!tipSeen) out += '<div class="firsttip"><p><b>Tip:</b> tap any instrument or investor to see every position behind it. <b>Manage position</b> opens it in your eToro portfolio, where you make any change.</p><button type="button" data-tipok>Got it</button></div>';
   out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
     " Pro Investors. Click any instrument to see every position.</p></div>" + '<details class="spreadbox"><summary>Positions by sector and asset type</summary>' + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) + "</details>" +
     '<div class="holdtools"><input type="search" data-holdsearch placeholder="Find an instrument, e.g. NVDA" aria-label="Find an instrument">' + (typeof cdCsvButton === "function" ? cdCsvButton("holdings") : "") + "</div>" +

@@ -201,3 +201,11 @@ document.addEventListener("click", function (e) {
   try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("cd_pf_") === 0) sessionStorage.removeItem(k); }); } catch (x) {}
   location.reload();
 });
+
+/* First-visit tip: "Got it" hides it for good in this browser. */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-tipok]");
+  if (!b) return;
+  try { localStorage.setItem("cd_tip", "1"); } catch (x) {}
+  var t = b.closest(".firsttip"); if (t) t.parentNode.removeChild(t);
+});
