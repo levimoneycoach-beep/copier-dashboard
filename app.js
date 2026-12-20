@@ -78,9 +78,9 @@ function renderHome() {
     var href = "/instrument?s=" + x.t;
     out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '" data-find="' + esc((x.t + " " + INS[x.t].n).toLowerCase()) + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
       '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span>Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
-      '<span class="units only-sm">' + units(x.u) + ' units · avg ' + money(x.avg) + '</span></span></a></td>' +
+      '<span class="units only-sm">' + units(x.u) + ' units · Val ' + money(x.val, 0) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
-      '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc"><span class="lbl">P&amp;L</span>' + pill(x.pl, signed(x.pl)) + '<span class="pp only-sm ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + ' return' +
+      '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc">' + pill(x.pl, signed(x.pl)) + '<span class="pp only-sm ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) +
       '</span></td><td class="hide-sm"><span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
   });
   out += '</tbody></table><p class="secnote nofind" hidden>No instrument matches that.</p>' + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
@@ -157,6 +157,11 @@ var EDIT_NOTE = '<p class="editnote">Copy Dashboard only shows your copy positio
 /* Where "Manage position" goes: that asset inside its copy position in the eToro portfolio.
    r = [symbol, username, opened, units, openRate, positionID, mirrorID]. */
 function manageLink(r) { return CD.links.copyAsset(r[1], r[0]); }
+/* Short instrument names for lists: drop issuer and legal words ("iShares $ Treasury Bond 0-1yr UCITS ETF" -> "$ Treasury 0-1yr ETF"). */
+function shortName(n) {
+  var t = String(n || "").replace(/\b(iShares|Vanguard|SPDR|Xtrackers|Amundi|Invesco|JPMorgan|Betabuilders|UCITS|Bond|Corporation|Corp\.?|Incorporated|Inc\.?|Holdings|Holding|Platforms|Group|plc|PLC|Ltd\.?|Limited|Class [A-C]|N\.V\.|S\.A\.|AG|SE|Co\.?|Company|\(Acc\)|\(Dist\)|Acc|Dist|USD|Months)\b\.?/g, "").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
+  return t.length > 28 ? t.slice(0, 27).trim() + "…" : (t || n);
+}
 function posTable(rows, showInv) {
   var out = '<table><thead><tr><th>' + (showInv ? "Investor" : "Instrument") + '</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th></tr></thead><tbody>';
   rows.slice().sort(function (a, b) { return (INS[b[0]].p - b[4]) * b[3] - (INS[a[0]].p - a[4]) * a[3]; }).forEach(function (r) {
