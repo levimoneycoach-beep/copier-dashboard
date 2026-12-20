@@ -218,7 +218,8 @@ var FAQ = [
     ["Where does this data come from?", "From eToro's Public API, read with your own eToro sign-in: your portfolio, your trade history, instrument prices and each investor's public profile. Before you sign in, the site shows sample data where every number, name and trade is made up. Sign-in keys stay on the server and are never sent to your browser."],
     ["Can it place, change or close trades?", "No. It never opens, closes or changes a trade or a copy position. Anything you want to change, you do in eToro."],
     ["Can I close a position or move it to my own portfolio?", "Yes, on eToro. Each position has a Manage position button that opens that asset inside its copy position in your eToro portfolio. There you can close a single copied position, or move it out of the copy position so it becomes your own and the investor can no longer close it. Copy Dashboard itself never does either."],
-    ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copy Dashboard is not endorsed by eToro."]
+    ["Is this investment advice?", "No. It only shows what is already in your account. It does not suggest who to copy or what to do. Copy Dashboard is not endorsed by eToro."],
+    ["Does it track me?", "Only anonymous counts. It counts page views and a few actions, such as signing in or downloading a CSV, with Vercel Web Analytics, to see how the app is used. No names, usernames, account numbers or amounts are sent, and addresses are sent without the part after the question mark."]
   ]],
   ["basics", "Copying basics", [
     ["Who can I copy?", "eToro only lets you copy Popular Investors."],

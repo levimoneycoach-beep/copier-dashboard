@@ -157,6 +157,7 @@ function renderTerms() {
     "<li><b>Not investment advice.</b> It shows facts about your account. It does not suggest who to copy or what to do.</li>" +
     "<li><b>Not endorsed by eToro.</b> It is an independent app that reads eToro's Public API with your own sign-in.</li>" +
     "<li><b>Your data.</b> It reads your portfolio when you open a page and keeps nothing about you on its server. A few settings, such as Real or Demo, stay in this browser.</li>" +
+    "<li><b>Anonymous usage counts.</b> To see how the app is used, it counts page views and a few actions (such as signing in or downloading a CSV) with Vercel Web Analytics. No names, usernames, account numbers or amounts are sent.</li>" +
     "<li><b>Estimates.</b> Some figures, such as the value over time and projected income, are estimates and can differ from eToro's own.</li></ul>" +
     '<p class="secnote">Full terms and privacy notice: placeholders until the legal pages are written.</p>' +
     '<p><button type="button" class="accept" data-accept-terms>I understand and accept</button></p><p class="termserr" hidden></p></section>';
@@ -166,8 +167,9 @@ function renderTerms() {
 document.addEventListener("click", function (e) {
   var t = e.target.closest && e.target.closest("[data-accept-terms],[data-csv]");
   if (!t) return;
-  if (t.hasAttribute("data-csv")) return cdDownload(t.getAttribute("data-csv"));
+  if (t.hasAttribute("data-csv")) { if (typeof cdTrack === "function") cdTrack("CSV download", { kind: t.getAttribute("data-csv") }); return cdDownload(t.getAttribute("data-csv")); }
   t.disabled = true;
+  if (typeof cdTrack === "function") cdTrack("Terms accepted");
   fetch("/api/terms/accept", { method: "POST", credentials: "same-origin", headers: { accept: "application/json" } }).then(function (r) {
     if (!r.ok) throw new Error(r.status);
     location.reload();
@@ -177,6 +179,9 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("input", function (e) {
   var el = e.target;
+  if (el.hasAttribute && (el.hasAttribute("data-holdsearch") || el.hasAttribute("data-faqsearch")) && !el.getAttribute("data-tracked") && typeof cdTrack === "function") {
+    el.setAttribute("data-tracked", "1"); cdTrack("Search", { where: el.hasAttribute("data-faqsearch") ? "faq" : "holdings" });
+  }
   if (el.hasAttribute && el.hasAttribute("data-holdsearch")) {
     var q = el.value.trim().toLowerCase(), sec = el.closest("section"), shown = 0;
     Array.prototype.forEach.call(sec.querySelectorAll("table.hold tbody tr"), function (r) {

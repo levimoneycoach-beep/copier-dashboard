@@ -19,12 +19,14 @@
   // Terms first: no account data is read until they are accepted in this browser.
   if (typeof cdTermsAccepted === "function" && !cdTermsAccepted()) {
     document.getElementById("view").innerHTML = renderTerms(); document.title = "Before you start · Copy Dashboard";
+    if (typeof cdTrackOnce === "function") cdTrackOnce("Terms shown");
     Array.prototype.forEach.call(document.querySelectorAll(".sample"), function (x) { x.style.display = "none"; });
     Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = ""; });
     return;
   }
   CD.load().then(function () {
     if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
+    if (typeof cdTrackOnce === "function") cdTrackOnce("Visit", { data: CD.source === "etoro" ? "signed in" : "sample", account: CD.source === "etoro" ? CD.account || "real" : "none", copies: COPIES.length ? (COPIES.length > 5 ? "6+" : "1-5") : "0" });
     draw();
     addCharts();
   }).catch(function (err) {
