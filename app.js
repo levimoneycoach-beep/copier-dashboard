@@ -86,7 +86,7 @@ function renderHome() {
     '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>';
   H.forEach(function (x, i) {
     var href = "/instrument?s=" + x.t;
-    out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '" data-find="' + esc((x.t + " " + INS[x.t].n).toLowerCase()) + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(INS[x.t].n) + '</span>' +
+    out += '<tr class="link' + (i >= 15 ? " xtra" : "") + '" data-href="' + href + '" data-find="' + esc((x.t + " " + INS[x.t].n).toLowerCase()) + '"><td><a href="' + href + '" class="ins">' + badge(x.t) + '<span><span class="title"><span class="sym">' + x.t + '</span> ' + esc(shortName(INS[x.t].n)) + '</span>' +
       '<span class="heldby"><span class="stack">' + x.inv.map(avatar).join("") + '</span><span>Held by ' + x.inv.length + (x.inv.length > 1 ? " investors" : " investor") + '</span></span>' +
       '<span class="units only-sm">' + units(x.u) + ' units · Val ' + money(x.val, 0) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
@@ -151,7 +151,7 @@ function investorFacts() {
     (f.length ? '<ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
     '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their year</th><th>Your result</th><th class="hide-sm">In profit</th></tr></thead><tbody>' +
     rows.map(function (r) {
-      return '<tr class="link" data-href="' + ilink(r.n) + '"><td>' + person(r.n, '<span class="nm only-sm">Risk ' + num(r.risk) + " · " + r.win + "/" + r.cnt + " in profit</span>") + "</td><td>" + r.share.toFixed(0) + "%</td>" +
+      return '<tr class="link" data-href="' + ilink(r.n) + '"><td>' + person(r.n, '<span class="nm only-sm">Risk ' + num(r.risk) + " · " + r.win + "/" + r.cnt + " in profit</span>") + "</td><td>" + (r.share > 0 && r.share < 1 ? "<1" : r.share.toFixed(0)) + "%</td>" +
         '<td class="hide-sm">' + num(r.risk) + '</td><td class="hide-sm">' + (r.yr === null || r.yr === undefined ? "n/a" : pct(r.yr)) + "</td><td>" + (r.ret === null ? "n/a" : pill(r.ret, pct(r.ret))) + '</td><td class="hide-sm">' + r.win + " of " + r.cnt + "</td></tr>";
     }).join("") + "</tbody></table></section>";
 }
@@ -232,6 +232,25 @@ function shortName(n) {
   var t = String(n || "").replace(/\b(iShares|Vanguard|SPDR|Xtrackers|Amundi|Invesco|JPMorgan|Betabuilders|UCITS|Bond|Corporation|Corp\.?|Incorporated|Inc\.?|Holdings|Holding|Platforms|Group|plc|PLC|Ltd\.?|Limited|Class [A-C]|N\.V\.|S\.A\.|AG|SE|Co\.?|Company|\(Acc\)|\(Dist\)|Acc|Dist|USD|Months)\b\.?/g, "").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim();
   return t.length > 28 ? t.slice(0, 27).trim() + "…" : (t || n);
 }
+/* One copy position's holdings, one row per instrument (several positions in the same instrument are added up). */
+function holdTable(n) {
+  var by = {};
+  POS.forEach(function (r) {
+    if (r[1] !== n || !INS[r[0]]) return;
+    var g = by[r[0]] || (by[r[0]] = { t: r[0], u: 0, cost: 0, pl: 0, k: 0, r: r });
+    var dir = r[8] === false ? -1 : 1;
+    g.u += r[3]; g.cost += r[3] * r[4]; g.pl += dir * (INS[r[0]].p - r[4]) * r[3]; g.k++;
+  });
+  var G = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.cost + b.pl) - (a.cost + a.pl); });
+  return '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Positions</th><th class="hide-sm">Units</th><th class="hide-sm">Avg open</th><th>Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th></tr></thead><tbody>' +
+    G.map(function (g) {
+      var v = g.cost + g.pl, pp = g.cost ? g.pl / g.cost * 100 : 0;
+      return '<tr><td><a class="ins" href="/instrument?s=' + g.t + '">' + badge(g.t) + '<span><span class="title"><span class="sym">' + g.t + "</span> " + esc(shortName(INS[g.t].n)) + '</span><span class="nm only-sm">' + g.k + (g.k === 1 ? " position · " : " positions · ") + units(g.u) + " units</span></span></a>" +
+        '<span class="acts"><a href="' + esc(manageLink(g.r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this asset in this copy position in your eToro portfolio">Manage position &#8599;</a></span></td>' +
+        '<td class="hide-sm">' + g.k + '</td><td class="hide-sm">' + units(g.u) + '</td><td class="hide-sm">' + money(g.u ? g.cost / g.u : 0) + "</td><td>" + money(v) + "</td><td>" + pill(g.pl, signed(g.pl)) +
+        '<span class="pp only-sm ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + '</span></td><td class="hide-sm"><span class="pp ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + "</span></td></tr>";
+    }).join("") + "</tbody></table>";
+}
 function posTable(rows, showInv) {
   var out = '<table><thead><tr><th>' + (showInv ? "Investor" : "Instrument") + '</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th></tr></thead><tbody>';
   rows.slice().sort(function (a, b) { return (INS[b[0]].p - b[4]) * b[3] - (INS[a[0]].p - a[4]) * a[3]; }).forEach(function (r) {
@@ -261,7 +280,7 @@ function renderInvestor(n) {
     '<p class="slmain">Your copy position can fall <b>' + money(sl.room) + " (" + sl.pct.toFixed(1) + "%)</b> before it reaches your copy stop-loss.</p>" +
     '<div class="slbar"><span class="slfill" style="width:' + Math.min(100, sl.pct) + '%"></span></div>' +
     '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + posTable(POS.filter(function (p) { return p[1] === n; }), false) + "</section>";
+  out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + holdTable(n) + "</section>";
   var mine = FEED.filter(function (f) { return f[0] === n; });
   if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Latest moves</h2></div>' + feedList(mine, true) + "</section>";
   return out;

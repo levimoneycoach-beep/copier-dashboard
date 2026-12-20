@@ -31,15 +31,15 @@ function renderHistory(q) {
   }
   out += (typeof cdCsvButton === "function" ? '<p class="histtools">' + cdCsvButton("history") + "</p>" : "");
   out += '<table class="hist"><thead><tr><th>Trade</th><th class="hide-sm">Date</th><th class="hide-sm">Investor</th><th>Units</th><th class="hide-sm">Price</th><th class="hide-sm">Amount</th><th>P&amp;L</th></tr></thead><tbody>';
-  rows.forEach(function (h) {
+  rows.forEach(function (h, idx) {
     var kind = h[2] === "open" ? '<span class="kind open">Opened</span>' : '<span class="kind close">Closed' + (h[8] ? " &middot; " + h[8] : "") + "</span>";
     var who = h[1] ? '<a href="' + ilink(h[1]) + '">' + esc(h[1]) + "</a>" : '<span title="eToro\'s trade history does not say which copy position this trade was in">Copy position</span>';
     var sub = '<span class="nm only-sm">' + hdate(h[0]) + " &middot; " + (h[1] ? esc(h[1]) : "Copy position") + "</span>";
-    out += '<tr data-href="/instrument?s=' + h[3] + '"><td><a class="ins" href="/instrument?s=' + h[3] + '">' + badge(h[3]) + '<span><span class="title"><span class="sym">' + h[3] + "</span> " + kind + "</span>" + sub + "</span></a></td>" +
+    out += '<tr' + (idx >= 100 ? ' class="xtra"' : "") + ' data-href="/instrument?s=' + h[3] + '"><td><a class="ins" href="/instrument?s=' + h[3] + '">' + badge(h[3]) + '<span><span class="title"><span class="sym">' + h[3] + "</span> " + kind + "</span>" + sub + "</span></a></td>" +
       '<td class="hide-sm">' + hdate(h[0]) + '</td><td class="hide-sm">' + who + "</td><td>" + units(h[4]) + '</td><td class="hide-sm">' + money(h[5]) + '</td><td class="hide-sm">' + money(h[6]) +
       "</td><td>" + (h[2] === "close" && h[7] !== null ? pill(h[7], signed(h[7])) : '<span class="muted">Open</span>') + "</td></tr>";
   });
-  return '<section class="sec">' + out + "</tbody></table></section>";
+  return '<section class="sec">' + out + "</tbody></table>" + (rows.length > 100 ? '<p class="showall"><button type="button" data-showall>Show all ' + rows.length + " trades</button></p>" : "") + "</section>";
 }
 
 VIEWS.history = function () { return renderHistory(new URLSearchParams(location.search)); };

@@ -78,3 +78,7 @@ main{min-width:0}
  footer{padding-bottom:8px}
 }
 .visitpl{font-size:16px;margin-bottom:6px}.visitpl .pill{font-size:16px}
+/* Sample notes stay hidden until the app knows it is in sample mode (no flash for signed-in users) */
+body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
+/* Sidebar colour runs the full height of long pages */
+@media (min-width:861px){.app{background:linear-gradient(to right,var(--side) 231px,var(--line) 231px,var(--line) 232px,transparent 232px)}}

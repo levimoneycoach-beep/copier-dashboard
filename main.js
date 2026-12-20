@@ -26,6 +26,7 @@
   }
   CD.load().then(function () {
     if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
+    else document.body.classList.add("is-sample");
     if (typeof cdTrackOnce === "function") cdTrackOnce("Visit", { data: CD.source === "etoro" ? "signed in" : "sample", account: CD.source === "etoro" ? CD.account || "real" : "none", copies: COPIES.length ? (COPIES.length > 5 ? "6+" : "1-5") : "0" });
     draw();
     addCharts();
