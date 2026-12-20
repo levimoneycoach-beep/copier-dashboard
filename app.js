@@ -72,7 +72,7 @@ function renderHome() {
   /* Changes: since your last visit, latest changes and closed trades this month. Shown after your positions. */
   var changes = "";
   var net = CLOSED.tp[1] + CLOSED.sl[1] + CLOSED.other[1];
-  changes += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>What your investors did</h2><p><a href="/changes">See all changes</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
+  changes += '<div class="cols">' + (typeof cdRecent === "function" ? cdRecent() : '<section class="sec"><div class="sechead"><h2>Latest moves</h2><p><a href="/changes">See all latest moves</a></p></div>' + feedList(FEED.slice(0, 4), true) + "</section>") +
     '<section class="sec"><div class="sechead"><h2>Closed trades this month</h2></div><div class="counts">' +
     '<div class="c-tp"><b>' + CLOSED.tp[0] + '</b><span>Take profit</span><em class="' + (CLOSED.tp[1] ? "up" : "") + '">' + signed(CLOSED.tp[1]) + '</em></div>' +
     '<div class="c-sl"><b>' + CLOSED.sl[0] + '</b><span>Stop loss</span><em class="' + (CLOSED.sl[1] ? "down" : "") + '">' + signed(CLOSED.sl[1]) + '</em></div>' +
@@ -221,12 +221,12 @@ function renderInvestor(n) {
     '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
   out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + posTable(POS.filter(function (p) { return p[1] === n; }), false) + "</section>";
   var mine = FEED.filter(function (f) { return f[0] === n; });
-  if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Recent changes</h2></div>' + feedList(mine, true) + "</section>";
+  if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Latest moves</h2></div>' + feedList(mine, true) + "</section>";
   return out;
 }
 
 function renderChanges() {
-  var out = '<h1>Changes</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>', day = null, grp = [];
+  var out = '<h1>Latest moves</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>', day = null, grp = [];
   FEED.concat([[null]]).forEach(function (f) {
     if (f[0] === null || f[6] !== day) { if (grp.length) out += '<p class="day">' + esc(day) + "</p>" + feedList(grp); grp = []; day = f[6]; }
     if (f[0] !== null) grp.push(f);
@@ -280,9 +280,9 @@ var FAQ = [
   ["reading", "Reading this dashboard", [
     ["What does Everything you hold add up?", "Every open position in every copy position, added up per instrument. If three investors you copy hold Nvidia, you see one row, Nvidia held by 3 investors, with your total units, blended average buy price and total profit. Click it to see each position."],
     ["What is in Closed trades this month?", "How many trades closed by take profit, by stop loss and in other ways, the profit or loss from each group, and the net of all of them."],
-    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro reports dividends inside a position's overnight fees: an amount in your favour is a dividend, and Copy Dashboard adds those up. Dividends on trades that closed in the past year are on the History page. In sample mode the figures are made up."],
+    ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro reports dividends inside a position's overnight fees: an amount in your favour is a dividend, and Copy Dashboard adds those up. Dividends on trades that closed in the past year are on the Transaction history page. In sample mode the figures are made up."],
     ["What does Since your last visit show?", "How the value of your copy positions changed since you last opened Home, how many trades your investors made since then, and which instruments are new or no longer held. It is kept only in this browser, so another browser or device starts fresh."],
-    ["What are Charges and Total fees?", "Overnight fees charged on positions in your copy positions, as eToro reports them per position. Charges on Home covers open positions; Total fees on the History page adds trades closed in the past year. Amounts in your favour count as dividends instead."],
+    ["What are Charges and Total fees?", "Overnight fees charged on positions in your copy positions, as eToro reports them per position. Charges on Home covers open positions; Total fees on the Transaction history page adds trades closed in the past year. Amounts in your favour count as dividends instead."],
     ["What is Cash not invested yet?", "Money inside a copy position that is not in an open position, for example after a trade closed or while the investor holds cash. It is part of the copy position's value."],
     ["How is Projected income worked out?", "For each dividend-paying stock or ETF you hold, it takes the dividends already announced, plus the payments of the past 12 months moved forward one year, and multiplies them by the units you hold now. It is an estimate before tax that assumes nothing changes: companies can change their dividends, and your investors can buy or sell. Dividend data comes from Massive (formerly Polygon) and covers US-listed stocks and ETFs."]
   ]]
@@ -302,7 +302,7 @@ var VIEWS = { "": renderHome, changes: renderChanges, "pro-investors": renderPro
 /* Renders the page for the current address. Called by main.js once the data layer has loaded. */
 function renderPage() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), m = document.getElementById("view"), q = new URLSearchParams(location.search), html, title = "";
-  if (VIEWS[path]) { html = VIEWS[path](); title = { "": "Home", changes: "Changes", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path]; }
+  if (VIEWS[path]) { html = VIEWS[path](); title = { "": "Home", changes: "Latest moves", history: "Transaction history", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path]; }
   else if (path === "instrument") { var s = (q.get("s") || "").toUpperCase().slice(0, 20); html = renderInstrument(s); title = INS[s] ? s : "Not found"; }
   else if (path === "investor") { var u = (q.get("u") || "").slice(0, 40); html = renderInvestor(u); title = copyOf(u) ? u : "Not found"; }
   else { html = '<h1>Not found</h1><p class="lede"><a href="/">Back to Home</a></p>'; title = "Not found"; }

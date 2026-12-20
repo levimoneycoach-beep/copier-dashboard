@@ -15,7 +15,7 @@
     history.replaceState(null, "", "/history" + (q.toString() ? "?" + q.toString() : ""));
     draw();
   });
-  function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Trade history · Copy Dashboard"; }
+  function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Transaction history · Copy Dashboard"; }
   // Terms first: no account data is read until they are accepted in this browser.
   if (typeof cdTermsAccepted === "function" && !cdTermsAccepted()) {
     document.getElementById("view").innerHTML = renderTerms(); document.title = "Before you start · Copy Dashboard";

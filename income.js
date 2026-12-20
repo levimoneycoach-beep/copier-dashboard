@@ -65,7 +65,6 @@ var DIVLIVE = false;
   var base = CD.load, DAY = /^\d{4}-\d{2}-\d{2}$/;
   CD.load = function () {
     return base().then(function () {
-      cdCashWatch();
       cdKindFilter();
       cdAuthBar();
       if (CD.source !== "sample") return;
@@ -194,40 +193,3 @@ document.addEventListener("click", function (e) {
   var a = e.target.closest && e.target.closest('a[href="/api/auth/logout"]');
   if (a) try { sessionStorage.clear(); } catch (x) {}
 });
-
-/* Cash and dividends on Changes. eToro gives no event list for these, so this browser compares each copy position
-   with the last time you opened the site: more cash not yet invested, more dividends, or more profit from closed trades
-   each become a row. Kept only in this browser, for 60 days. */
-function cdCashKey() { return "cd_cash_" + (CD.account || "real"); }
-function cdCashWatch() {
-  if (CD.source !== "etoro") return;
-  var key = cdCashKey(), st = null; try { st = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
-  var now = Date.now(), snap = {}, ev = (st && st.ev) || [];
-  COPIES.forEach(function (c) { snap[c[0]] = { cash: Math.round(((c[2] || 0) - (c[8] || 0) - (c[9] || 0)) * 100) / 100, div: c[5] || 0, closed: c[11] || 0 }; });
-  if (st && st.snap) Object.keys(snap).forEach(function (n) {
-    var a = st.snap[n], b = snap[n]; if (!a) return;
-    if (b.div - a.div >= 0.01) ev.push([now, n, "div", b.div - a.div]);
-    if (b.closed - a.closed >= 0.01 || b.closed - a.closed <= -0.01) ev.push([now, n, "closed", b.closed - a.closed]);
-    if (b.cash - a.cash >= 1) ev.push([now, n, "cash", b.cash - a.cash]);
-  });
-  ev = ev.filter(function (e) { return now - e[0] < 60 * 864e5; }).slice(-200);
-  try { localStorage.setItem(key, JSON.stringify({ t: now, snap: snap, ev: ev })); } catch (e) {}
-}
-function cdCashSection() {
-  var st = null; try { st = JSON.parse(localStorage.getItem(cdCashKey()) || "null"); } catch (e) {}
-  var ev = ((st && st.ev) || []).filter(function (e) { return INV[e[1]]; }).slice().reverse();
-  var label = { div: "Dividend paid", closed: "Closed trades added", cash: "Cash in copy position up" };
-  var out = '<section class="sec"><div class="sechead"><h2>Cash and dividends</h2><p>Spotted by this browser between your visits</p></div>';
-  if (!ev.length) return out + '<p class="secnote">Nothing yet. When a copy position gets a dividend, profit from a closed trade or more cash, it shows here from your next visit.</p></section>';
-  return out + '<table class="hold"><tbody>' + ev.slice(0, 30).map(function (e) {
-    var d = new Date(e[0]);
-    return '<tr><td>' + person(e[1], '<span class="nm">' + label[e[2]] + "</span>") + '</td><td class="hide-sm">' + d.getDate() + " " + MON[d.getMonth()] + "</td><td>" + pill(e[3], signed(e[3])) + "</td></tr>";
-  }).join("") + "</tbody></table></section>";
-}
-(function () {
-  var orig = VIEWS.changes;
-  VIEWS.changes = function () {
-    var h = orig(), i = h.indexOf("</p>");
-    return CD.source === "etoro" && i > 0 ? h.slice(0, i + 4) + "</section>" + cdCashSection() + '<section class="sec">' + h.slice(i + 4) : h;
-  };
-})();

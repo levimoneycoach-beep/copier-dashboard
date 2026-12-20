@@ -117,7 +117,7 @@ function cdSinceLastVisit() {
 function cdRecent() {
   var since = Date.now() - 864e5, day = FEED.filter(function (f) { return f[7] && f[7] >= since; });
   var items = day.length ? day.slice(0, 6) : FEED.slice(0, 4);
-  return '<section class="sec"><div class="sechead"><h2>' + (day.length ? "Last 24 hours" : "Latest changes") + '</h2><p>' + (day.length ? day.length + " change" + (day.length === 1 ? "" : "s") + " · " : "No changes in the last 24 hours · ") + '<a href="/changes">See all changes</a></p></div>' +
+  return '<section class="sec"><div class="sechead"><h2>' + (day.length ? "Latest moves: last 24 hours" : "Latest moves") + '</h2><p>' + (day.length ? day.length + " move" + (day.length === 1 ? "" : "s") + " · " : "None in the last 24 hours · ") + '<a href="/changes">See all latest moves</a></p></div>' +
     (items.length ? feedList(items, true) : '<p class="secnote">No buys or sells by your investors in the past week.</p>') + "</section>";
 }
 

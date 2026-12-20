@@ -3,8 +3,8 @@ function hdate(d) { var p = d.split("-"); return Number(p[2]) + " " + ["Jan", "F
 function renderHistory(q) {
   var fu = q.get("u") || "", fs = (q.get("s") || "").toUpperCase(), ft = q.get("t") || "";
   if (!INV[fu]) fu = ""; if (!INS[fs]) fs = ""; if (ft !== "open" && ft !== "close") ft = "";
-  var out = '<h1>Trade history</h1><p class="lede">Every trade in your copy positions, newest first: positions opened and positions closed, with the profit or loss on each close.</p>';
-  if (!HIST.length) return '<section class="sec">' + out + '<p class="editnote">Trade history will show here once your eToro data is connected.</p></section>';
+  var out = '<h1>Transaction history</h1><p class="lede">Every trade in your copy positions, newest first: positions opened and positions closed, with the profit or loss on each close.</p>';
+  if (!HIST.length) return '<section class="sec">' + out + '<p class="editnote">Transaction history will show here once your eToro data is connected.</p></section>';
   var sel = function (name, label, opts, cur) {
     return '<label class="filt"><span>' + label + '</span><select data-filter="' + name + '"><option value="">All</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
   };
