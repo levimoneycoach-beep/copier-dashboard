@@ -119,3 +119,9 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .asof{font-size:12.5px;color:var(--muted);margin:-6px 0 14px}
 @media (max-width:860px){.sm-only{display:inline}.hold td.copiers,.hold td.copiers .pct{white-space:nowrap}
  .hold td .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.ddinv{border-top:1px solid var(--line);padding:16px 0 6px}
+.ddhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ddmoney{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ddinv .ddplot{height:150px}
+.ddmore summary{cursor:pointer;font-weight:600;color:#3d7a17;padding:12px 0;border-top:1px solid var(--line)}
+@media (max-width:860px){.ddinv .ddcards{grid-template-columns:repeat(3,1fr)}.ddinv .ddcards>div{border-bottom:0;border-right:1px solid var(--line);padding:10px 8px}.ddinv .ddcards>div:last-child{border-right:0}.ddinv .ddcards b{font-size:17px}.ddinv .ddcards span{font-size:10.5px}.ddinv .ddcards em{font-size:11.5px}.ddinv .ddplot{height:120px}}

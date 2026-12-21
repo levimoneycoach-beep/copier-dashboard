@@ -303,6 +303,23 @@ async function candles(id) {
 }
 
 /* Daily closes with dates, for rebuilding past values: { id: [[yyyy-mm-dd, close], ...] }. One instrument at a time. */
+/* Each investor's monthly returns on eToro, whole record: { name: [[ISO date, gain %], ...] }. */
+async function investorGains(names) {
+  const out = {};
+  for (const n of names) {
+    for (let tries = 0; tries < 3; tries++) {
+      try {
+        const r = await get("/api/v1/user-info/people/" + encodeURIComponent(n) + "/gain");
+        out[n] = (r.monthly || []).filter((x) => x && x.timestamp && typeof x.gain === "number").map((x) => [String(x.timestamp), x.gain]);
+        break;
+      } catch (e) { if (e.status === 429 && tries < 2) { await sleep(e.retryAfter || (tries + 1) * 1500); continue; } console.error("investor gain", e.status || "", e.message.replace(/people\/[^/]+/, "people/{name}")); break; }
+    }
+    await sleep(120);
+  }
+  console.log("investor gains: " + names.map((n) => n + "=" + (out[n] ? out[n].length : "none")).join(", "));
+  return out;
+}
+
 async function priceHistory(ids) {
   const out = {};
   for (const id of ids) {
@@ -344,4 +361,4 @@ async function snapshotRows(date) {
   return { copies, positions };
 }
 
-module.exports = { enabled, buildViewModel, candles, priceHistory, snapshotRows, withToken };
+module.exports = { enabled, buildViewModel, candles, priceHistory, investorGains, snapshotRows, withToken };

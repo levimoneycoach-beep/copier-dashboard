@@ -148,23 +148,35 @@ function maxDrawdown(v) {
   var hi = Math.max.apply(null, v); best.fromHigh = hi > 0 ? (hi - v[v.length - 1]) / hi : 0; best.hi = hi;
   return best;
 }
-function ddDate(k) { var d = CD.source === "etoro" ? new Date(rbDays()[k] + "T12:00:00Z") : chDate("d", CH_D - k); return d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear(); }
-function ddDays(a, b) { var n = b - a; return n + (n === 1 ? " day" : " days"); }
-/* Small picture of the drop: the value line, the drop shaded, the high and the low marked. */
-function ddSvg(v, m) {
-  var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || hi * 0.01, W = 1000, H = 220;
-  var X = function (k) { return (k / (v.length - 1) * W).toFixed(1); }, Y = function (x) { return (8 + (1 - (x - lo) / sp) * (H - 16)).toFixed(1); };
+/* Biggest drop and recovery for each investor you copy, from their monthly returns on eToro (their whole record). */
+function ddMonth(t) { return MON[t.getUTCMonth()] + " " + t.getUTCFullYear(); }
+function ddMonths(n) { return n + (n === 1 ? " month" : " months"); }
+/* Every fall from a high: how deep, when, and whether (and when) it got back. */
+function ddEpisodes(v) {
+  var out = [], peak = v[0], pk = 0, cur = null;
+  for (var k = 1; k < v.length; k++) {
+    if (v[k] >= peak) { if (cur) { cur.rec = k; out.push(cur); cur = null; } peak = v[k]; pk = k; continue; }
+    var dd = (peak - v[k]) / peak;
+    if (!cur) cur = { pk: pk, tr: k, dd: dd, rec: null };
+    else if (dd > cur.dd) { cur.dd = dd; cur.tr = k; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+/* Small picture of one investor's record: the line, the biggest drop shaded, the high and the low marked. */
+function ddSvg(v, m, lab) {
+  var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || hi * 0.01, W = 1000, H = 220, n = v.length - 1;
+  var X = function (k) { return (k / n * W).toFixed(1); }, Y = function (x) { return (8 + (1 - (x - lo) / sp) * (H - 16)).toFixed(1); };
   var line = v.map(function (x, k) { return (k ? "L" : "M") + X(k) + " " + Y(x); }).join("");
-  var end = m.rec === null ? v.length - 1 : m.rec;
-  var band = '<rect x="' + X(m.pk) + '" y="0" width="' + (X(end) - X(m.pk)).toFixed(1) + '" height="' + H + '" class="ddband"/>';
-  return '<svg class="ddsvg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + band +
-    '<line x1="' + X(m.pk) + '" x2="' + X(end) + '" y1="' + Y(m.peak) + '" y2="' + Y(m.peak) + '" class="ddpeak" vector-effect="non-scaling-stroke"/>' +
+  var end = m.rec === null ? n : m.rec, peak = v[m.pk];
+  return '<svg class="ddsvg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<rect x="' + X(m.pk) + '" y="0" width="' + Math.max(2, X(end) - X(m.pk)).toFixed(1) + '" height="' + H + '" class="ddband"/>' +
+    '<line x1="' + X(m.pk) + '" x2="' + X(end) + '" y1="' + Y(peak) + '" y2="' + Y(peak) + '" class="ddpeak" vector-effect="non-scaling-stroke"/>' +
     '<path d="' + line + '" class="ddline" vector-effect="non-scaling-stroke"/></svg>' +
-    '<span class="dddot hi" style="left:' + (m.pk / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.peak) / H * 100).toFixed(2) + '%"></span>' +
-    '<span class="dddot lo" style="left:' + (m.tr / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.low) / H * 100).toFixed(2) + '%"></span>' +
-    (m.rec !== null ? '<span class="dddot back" style="left:' + (m.rec / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(v[m.rec]) / H * 100).toFixed(2) + '%"></span>' : "") +
-    ddTag(m.pk / (v.length - 1), Y(m.peak) / H, "High " + money(m.peak, 0) + ", " + ddDate(m.pk), "hi") +
-    ddTag(m.tr / (v.length - 1), Y(m.low) / H, "Low " + money(m.low, 0) + ", " + ddDate(m.tr), "lo");
+    '<span class="dddot hi" style="left:' + (m.pk / n * 100).toFixed(2) + "%;top:" + (Y(peak) / H * 100).toFixed(2) + '%"></span>' +
+    '<span class="dddot lo" style="left:' + (m.tr / n * 100).toFixed(2) + "%;top:" + (Y(v[m.tr]) / H * 100).toFixed(2) + '%"></span>' +
+    (m.rec !== null ? '<span class="dddot back" style="left:' + (m.rec / n * 100).toFixed(2) + "%;top:" + (Y(v[m.rec]) / H * 100).toFixed(2) + '%"></span>' : "") +
+    ddTag(m.pk / n, Y(peak) / H, "High, " + lab(m.pk), "hi") + ddTag(m.tr / n, Y(v[m.tr]) / H, "Low, " + lab(m.tr), "lo");
 }
 /* A label beside a dot, kept inside the box. */
 function ddTag(x, y, text, cls) {
@@ -172,39 +184,59 @@ function ddTag(x, y, text, cls) {
   var t = y > 0.75 ? "bottom:" + ((1 - y) * 100 + 2).toFixed(2) + "%" : "top:" + (y * 100 + (cls === "hi" ? 3 : -2)).toFixed(2) + "%";
   return '<span class="ddtag ' + cls + '" style="' + h + ";" + t + '">' + text + "</span>";
 }
-function ddSection(whole, per) {
-  var m = maxDrawdown(whole);
-  var out = '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Past year</p></div>' +
-    '<p class="ddexplain"><b>Biggest drop</b> is the largest fall from a high point to the lowest point after it. <b>Time to recover</b> is how long it took from that low to get back up to the high.</p>';
-  if (!m) return out + '<p class="secnote">No drop in the past year: your copy positions kept making new highs.</p>';
-  var amt = m.peak - m.low;
-  out += '<div class="ddcards"><div><span>Biggest drop</span><b class="down">-' + (m.dd * 100).toFixed(1) + '%</b><em>-' + money(amt, 0) + "</em></div>" +
-    "<div><span>Time to recover</span><b>" + (m.rec !== null ? ddDays(m.tr, m.rec) : "Not yet") + "</b><em>" + (m.rec !== null ? "back to the high on " + ddDate(m.rec) : ddDays(m.tr, whole.length - 1) + " since the low") + "</em></div>" +
-    "<div><span>Today vs the year's high</span><b>" + (m.fromHigh < 0.001 ? "At the high" : "-" + (m.fromHigh * 100).toFixed(1) + "%") + "</b><em>high of " + money(m.hi, 0) + "</em></div></div>" +
-    '<p class="ddstory">Your copy positions were worth <b>' + money(m.peak, 0) + "</b> on " + ddDate(m.pk) + ", fell to <b>" + money(m.low, 0) + "</b> by " + ddDate(m.tr) +
-    (m.rec !== null ? ", and were back at " + money(m.peak, 0) + " on " + ddDate(m.rec) + "." : ", and haven't got back to " + money(m.peak, 0) + " yet.") + "</p>" +
-    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddaxis"><span>' + ddDate(0) + "</span><span>Today</span></div>" + '<div class="ddkey"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
-  if (per.length) out += '<table class="hold ddtable"><thead><tr><th>Copy position</th><th>Biggest drop</th><th>Time to recover</th><th class="hide-sm">Today vs high</th></tr></thead><tbody>' +
-    per.map(function (p) {
-      var x = maxDrawdown(p.v);
-      return '<tr class="link" data-href="' + ilink(p.n) + '"><td>' + person(p.n) + "</td><td>" + (x ? '<span class="down">-' + (x.dd * 100).toFixed(1) + "%</span>" : "None") + "</td><td>" +
-        (!x ? "–" : x.rec !== null ? ddDays(x.tr, x.rec) : "Not yet, " + ddDays(x.tr, p.v.length - 1) + " so far") + '</td><td class="hide-sm">' + (!x || x.fromHigh < 0.001 ? "At the high" : "-" + (x.fromHigh * 100).toFixed(1) + "%") + "</td></tr>";
-    }).join("") + "</tbody></table>";
-  return out + '<p class="rbnote">' + (CD.source === "etoro" ? "Worked out from daily values rebuilt from eToro prices for the positions you hold now, so treat it as an estimate. " : "Sample data. ") + "Tap a row to see that copy position. Facts, not advice.</p>";
+/* One investor: months is [[Date, gain %], ...] oldest first. */
+function ddCard(n, months) {
+  var c = copyOf(n) || [], v = [100], i;
+  for (i = 0; i < months.length; i++) v.push(v[v.length - 1] * (1 + months[i][1] / 100));
+  var lab = function (k) { var t = new Date(months[0][0]); t.setUTCMonth(t.getUTCMonth() + k - 1); return k === 0 ? "start" : ddMonth(t); };
+  var eps = ddEpisodes(v), big = null;
+  eps.forEach(function (e) { if (!big || e.dd > big.dd) big = e; });
+  var head = '<div class="ddhead">' + person(n) + '<span class="ddmoney">Your copy position ' + money(c[2] || 0, 0) + "</span></div>";
+  if (!big || big.dd < 0.005) return '<div class="ddinv">' + head + '<p class="ddstory">No month-end drop in ' + esc(n) + "'s record on eToro.</p></div>";
+  var hi = Math.max.apply(null, v), now = v[v.length - 1], below = (hi - now) / hi;
+  var tens = eps.filter(function (e) { return e.dd >= 0.1 && e.pk > 0; }), back = tens.filter(function (e) { return e.rec !== null; });
+  var spans = back.map(function (e) { return e.rec - e.tr; }), lo = Math.min.apply(null, spans), hiS = Math.max.apply(null, spans);
+  var since = ddMonth(new Date(months[0][0]));
+  var story = esc(n) + "'s results fell <b>" + (big.dd * 100).toFixed(1) + "%</b> from a high in " + lab(big.pk) + " to a low in " + lab(big.tr) +
+    (big.rec !== null ? ", and were back at that high " + ddMonths(big.rec - big.tr) + " later, in " + lab(big.rec) + "." : ". They haven't got back to that high yet, " + ddMonths(v.length - 1 - big.tr) + " after the low.");
+  var record = tens.length ? "Drops of 10% or more since " + since + ": " + tens.length + ". " +
+    (!back.length ? (tens.length === 1 ? "It hasn't" : "None has") + " got back to the high yet" : back.length === tens.length ? (tens.length === 1 ? "It" : (tens.length === 2 ? "Both" : "All " + tens.length)) + " got back to the high" : back.length + " of them got back to the high") +
+    (back.length ? (lo === hiS ? ", in " + ddMonths(lo) : ", in " + lo + " to " + ddMonths(hiS)) + " from the low" : "") + "." : "No drop of 10% or more since " + since + ".";
+  return '<div class="ddinv">' + head +
+    '<div class="ddcards"><div><span>Biggest drop</span><b class="down">-' + (big.dd * 100).toFixed(1) + "%</b><em>" + lab(big.pk) + " to " + lab(big.tr) + "</em></div>" +
+    "<div><span>Back to the high</span><b>" + (big.rec !== null ? ddMonths(big.rec - big.tr) : "Not yet") + "</b><em>" + (big.rec !== null ? "after the low, in " + lab(big.rec) : ddMonths(v.length - 1 - big.tr) + " since the low") + "</em></div>" +
+    "<div><span>Today</span><b>" + (below < 0.005 ? "At the high" : "-" + (below * 100).toFixed(1) + "%") + "</b><em>" + (below < 0.005 ? "of their record" : "below their highest point") + "</em></div></div>" +
+    '<p class="ddstory">' + story + " " + record + "</p>" +
+    '<div class="ddplot">' + ddSvg(v, big, lab) + '</div><div class="ddaxis"><span>' + since + "</span><span>Now</span></div></div>";
+}
+function ddWrap(cards, rest) {
+  return '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Each investor\'s eToro record</p></div>' +
+    '<p class="ddexplain">Every investor has falls. For each investor you copy: their <b>biggest drop</b>, the largest fall from a high point to the lowest point after it, and how long it took to get <b>back to the high</b>.</p>' +
+    cards + (rest ? '<details class="ddmore"><summary>Show the other investors</summary>' + rest + "</details>" : "") +
+    '<p class="rbnote">From each investor\'s monthly returns on eToro, so a fall and a rise inside the same month don\'t show. These are their results, not your copy position\'s. What happened before doesn\'t say what happens next. Facts, not advice.</p>';
+}
+/* Sample mode: a made-up monthly record for each fictional investor. */
+function ddSample(n) {
+  var s = 0, i; for (i = 0; i < n.length; i++) s = (s * 31 + n.charCodeAt(i)) % 9973;
+  var r = function () { s = (s * 16807) % 2147483647; return s / 2147483647; }, out = [], t = new Date(Date.UTC(2020, 0, 1));
+  for (i = 0; i < 72; i++) { out.push([t.toISOString(), (r() - 0.42) * 9 + (i > 26 && i < 34 ? -4 : 0)]); t.setUTCMonth(t.getUTCMonth() + 1); }
+  return out;
 }
 function fillDrawdown() {
   var box = document.getElementById("ddsec"); if (!box || !COPIES.length) return;
   var names = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); }).map(function (c) { return c[0]; });
-  if (CD.source !== "etoro") {
-    var inv = 0, val = 0; COPIES.forEach(function (c) { inv += c[1]; val += c[2]; });
-    box.innerHTML = ddSection(series("home", inv, val, 0.05).d, names.map(function (n) { var c = copyOf(n); return { n: n, v: series("c" + n, c[1], c[2], 0.06).d }; }));
-    return;
-  }
-  if (!POS.length) { box.innerHTML = ""; return; }
-  box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">Working it out from eToro\'s price history…</p>';
-  rbLoad(rbIds(""), function (n, tot) { box.querySelector(".secnote").textContent = "Working it out from eToro's price history: " + n + " of " + tot + " instruments so far…"; }, function () {
-    box.innerHTML = ddSection(rbSeries("").d, names.map(function (n) { return { n: n, v: rbSeries(n).d }; }));
-  });
+  var draw = function (got) {
+    var cards = names.filter(function (n) { return got[n] && got[n].length > 2; }).map(function (n) { return ddCard(n, got[n]); });
+    if (!cards.length) { box.innerHTML = ""; return; }
+    box.innerHTML = ddWrap(cards.slice(0, 3).join(""), cards.slice(3).join(""));
+  };
+  if (CD.source !== "etoro") { var g = {}; names.forEach(function (n) { g[n] = ddSample(n); }); return draw(g); }
+  box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">Loading each investor\'s record from eToro…</p>';
+  cdJson("/api/gain?u=" + names.slice(0, 12).map(encodeURIComponent).join(",")).then(function (got) {
+    var g = {};
+    Object.keys(got || {}).forEach(function (n) { if (Array.isArray(got[n])) g[n] = got[n].filter(function (x) { return x && x[0] && typeof x[1] === "number"; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); });
+    draw(g);
+  }).catch(function () { box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">eToro\'s investor records couldn\'t be loaded just now. Tap ↻ at the top to try again.</p>'; });
 }
 function addCharts() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), q = new URLSearchParams(location.search);
