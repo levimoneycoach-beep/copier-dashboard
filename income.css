@@ -140,3 +140,13 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .sec.foldable.fold::after{content:attr(data-sum);display:block;color:var(--muted);font-size:13px;margin:-4px 0 0 19px}
 .sec.foldable.fold{padding-bottom:14px}
 .foldall{font-size:13px;margin:-4px 0 0}.foldall a{color:#3d7a17}
+.fgroup{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.ftiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ftile{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ftile b{font-size:24px;line-height:1.1}
+.ftile.up b{color:var(--up)}.ftile.down b{color:var(--down)}
+.ftile span{font-size:13px;color:var(--ink);font-weight:600}
+.ftile em{font-style:normal;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbar{display:block;height:5px;background:#e8ece3;border-radius:3px;overflow:hidden;margin:4px 0 2px}
+.fbar i{display:block;height:100%;background:var(--brand);border-radius:3px}
+@media (max-width:860px){.ftiles{grid-template-columns:repeat(2,1fr);gap:8px}.ftile{padding:10px 11px}.ftile b{font-size:20px}.ftile span{font-size:12px}}

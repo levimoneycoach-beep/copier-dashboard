@@ -164,23 +164,36 @@ function H_top(n) {
   return Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 3).join(", ") || "none";
 }
 /* Facts about the positions, for Copy insights. Descriptive only: no suggestion to buy, sell or change a copy. */
+/* About your positions: a few facts as tiles (big number, short label, one line), grouped so they scan at a glance. */
 function insightFacts(H, tot) {
   if (!H.length || !tot) return "";
-  var f = [], pc = function (x) { return (x / tot * 100).toFixed(0) + "%"; };
-  var top5 = H.slice(0, 5).reduce(function (s, x) { return s + x.val; }, 0);
-  f.push("Your 5 biggest holdings (" + H.slice(0, 5).map(function (x) { return x.t; }).join(", ") + ") are " + pc(top5) + " of the money in open positions.");
+  var share = function (x) { return Math.round(x / tot * 100); };
+  var tile = function (big, label, sub, opt) {
+    opt = opt || {};
+    return '<div class="ftile' + (opt.tone ? " " + opt.tone : "") + '"><b>' + big + "</b><span>" + label + "</span>" +
+      (opt.bar !== undefined ? '<i class="fbar"><i style="width:' + Math.max(2, Math.min(100, opt.bar)) + '%"></i></i>' : "") +
+      (sub ? "<em>" + sub + "</em>" : "") + "</div>";
+  };
+  var spread = [], moves = [];
+  var top5 = H.slice(0, 5).reduce(function (s, x) { return s + x.val; }, 0), p5 = share(top5);
+  spread.push(tile(p5 + "%", "In your 5 biggest holdings", H.slice(0, 5).map(function (x) { return esc(x.t); }).join(", "), { bar: p5 }));
   var multi = H.filter(function (x) { return x.inv.length > 1; });
-  if (multi.length) f.push(multi.length + " of your " + H.length + " instruments are held by more than one investor you copy, " + pc(multi.reduce(function (s, x) { return s + x.val; }, 0)) + " of the money in open positions.");
-  var byPl = H.slice().sort(function (a, b) { return b.pl - a.pl; });
-  if (byPl[0] && byPl[0].pl > 0) f.push("Biggest gain in dollars: " + byPl[0].t + " " + signed(byPl[0].pl) + ".");
-  var low = byPl[byPl.length - 1]; if (low && low.pl < 0) f.push("Biggest loss in dollars: " + low.t + " " + signed(low.pl) + ".");
+  if (multi.length) { var pm = share(multi.reduce(function (s, x) { return s + x.val; }, 0)); spread.push(tile(pm + "%", "In instruments 2+ of your investors hold", multi.length + " of " + H.length + " instruments", { bar: pm })); }
   var val = 0, cash = 0; COPIES.forEach(function (c) { val += c[2] || 0; if (c[8] !== null && c[8] !== undefined) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
-  if (val && cash > 0) f.push((cash / val * 100).toFixed(0) + "% of your copy positions' value is cash not yet invested (" + money(cash, 0) + ").");
   var big = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); })[0];
-  if (big && val) f.push("Your largest copy position is " + big[0] + ", " + ((big[2] || 0) / val * 100).toFixed(0) + "% of the total.");
+  if (big && val) { var pb = Math.round((big[2] || 0) / val * 100); spread.push(tile(pb + "%", "In your largest copy position", esc(big[0]), { bar: pb })); }
+  if (val && cash > 0) { var pcash = Math.round(cash / val * 100); spread.push(tile(pcash + "%", "Cash not yet invested", money(cash, 0), { bar: pcash })); }
+  var byPl = H.slice().sort(function (a, b) { return b.pl - a.pl; });
+  var whole = function (v) { return (v > 0 ? "+" : "-") + money(Math.abs(v), 0); };
+  if (byPl[0] && byPl[0].pl > 0) moves.push(tile(whole(byPl[0].pl), "Biggest gain", esc(byPl[0].t) + " · " + esc(shortName(INS[byPl[0].t].n)), { tone: "up" }));
+  var low = byPl[byPl.length - 1]; if (low && low.pl < 0) moves.push(tile(whole(low.pl), "Biggest loss", esc(low.t) + " · " + esc(shortName(INS[low.t].n)), { tone: "down" }));
+  var inProfit = POS.filter(function (r) { return INS[r[0]] && (r[8] === false ? -1 : 1) * (INS[r[0]].p - r[4]) > 0; }).length;
+  if (POS.length) moves.push(tile(Math.round(inProfit / POS.length * 100) + "%", "Open positions in profit", inProfit + " of " + POS.length, { bar: inProfit / POS.length * 100 }));
   var lev = POS.filter(function (r) { return (r[7] || 1) > 1; }).length, shorts = POS.filter(function (r) { return r[8] === false; }).length;
-  if (lev || shorts) f.push(POS.length + " open positions: " + lev + " with leverage, " + shorts + " short.");
-  return '<section class="sec"><div class="sechead"><h2>About your positions</h2><p>Facts, not advice</p></div><ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></section>";
+  moves.push(tile(String(POS.length), "Open positions", lev + " with leverage · " + shorts + " short"));
+  return '<section class="sec"><div class="sechead"><h2>About your positions</h2><p>Facts, not advice</p></div>' +
+    '<p class="fgroup">How your money is spread</p><div class="ftiles">' + spread.join("") + "</div>" +
+    '<p class="fgroup">Gains, losses and positions</p><div class="ftiles">' + moves.join("") + "</div></section>";
 }
 function homeSpread(H, tot) {
   if (typeof cdSpread !== "function" || !tot) return "";
