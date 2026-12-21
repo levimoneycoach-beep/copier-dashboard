@@ -301,10 +301,10 @@ function renderChanges() {
 /* When the data was last read from eToro, and how long since the newest trade, so a quiet feed reads as quiet, not stale. */
 function movesAsOf() {
   if (CD.source !== "etoro" || !CD.asOf) return "";
-  var t = new Date(CD.asOf), hm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+  var mins = Math.floor((Date.now() - CD.asOf) / 60e3), when = mins < 1 ? "just now" : mins === 1 ? "1 minute ago" : mins + " minutes ago";
   var last = 0; FEED.forEach(function (f) { if (f[7] > last) last = f[7]; });
   var quiet = last && Date.now() - last > 864e5 ? (function () { var d = new Date(last); return " No new trades by your investors since " + d.getDate() + " " + MON[d.getMonth()] + "."; })() : "";
-  return '<p class="asof">Checked with eToro at ' + hm + "." + quiet + ' Tap <b>↻</b> at the top to check again.</p>';
+  return '<p class="asof">Checked with eToro ' + when + "." + quiet + ' Tap <b>↻</b> at the top to check again.</p>';
 }
 
 function renderPros() {
