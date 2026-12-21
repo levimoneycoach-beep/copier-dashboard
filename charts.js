@@ -203,6 +203,8 @@ function ddCard(n, months) {
   var record = tens.length < 2 ? "" : tens.length ? "Drops of 10% or more since " + since + ": " + tens.length + ". " +
     (!back.length ? (tens.length === 1 ? "It hasn't" : "None has") + " got back to the high yet" : back.length === tens.length ? (tens.length === 1 ? "It" : (tens.length === 2 ? "Both" : "All " + tens.length)) + " got back to the high" : back.length + " of them got back to the high") +
     (back.length ? (lo === hiS ? ", in " + ddMonths(lo) : ", in " + lo + " to " + ddMonths(hiS)) + " from the low" : "") + "." : "No drop of 10% or more since " + since + ".";
+  var cur = eps.length && eps[eps.length - 1].rec === null ? eps[eps.length - 1] : null;
+  if (cur && cur !== big && below >= 0.005) story += " Today's fall from their high (" + (below * 100).toFixed(1) + "%) is smaller than that biggest drop" + (big.rec !== null ? ", which they got back from." : ".");
   return '<div class="ddinv">' + head +
     '<div class="ddcards"><div><span>Biggest drop</span><b class="down">-' + (big.dd * 100).toFixed(1) + "%</b><em>" + lab(big.pk) + " to " + lab(big.tr) + "</em></div>" +
     "<div><span>Back to the high</span><b>" + (big.rec !== null ? ddMonths(big.rec - big.tr) : "Not yet") + "</b><em>" + (big.rec !== null ? "after the low, in " + lab(big.rec) : (v.length - 1 === big.tr ? "the low is this month" : ddMonths(v.length - 1 - big.tr) + " since the low")) + "</em></div>" +
@@ -242,7 +244,7 @@ function fillDrawdown() {
 function addCharts() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), q = new URLSearchParams(location.search);
   var hero = document.querySelector("#view .hero"), html = "", real = CD.source === "etoro";
-  if (path === "insights") return fillDrawdown();
+  if (path === "insights") { if (typeof fillContext === "function") fillContext(); return fillDrawdown(); }
   if (!hero) return;
   var NA = "This graph is built from a daily snapshot of your copy positions taken at 12:00 GMT. It starts with the first snapshot, so it fills in day by day.";
   /* Real mode: copy values come from the daily snapshots (api/history), daily points only. */

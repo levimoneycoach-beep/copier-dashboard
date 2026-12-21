@@ -219,8 +219,11 @@ async function buildViewModel() {
     COPIES.push([m.parentUsername, invested, (m.availableAmount || 0) + open, m.stopLossPercentage, (m.positions || []).length, Math.round(div * 100) / 100, m.mirrorID, m.stopLossAmount,
       Math.round(openAmt * 100) / 100, Math.round(openPnl * 100) / 100, Math.round(chg * 100) / 100,
       // c[11]: eToro's own total net profit of all positions closed in this copy (closedPositionsNetProfit).
-      typeof m.closedPositionsNetProfit === "number" ? Math.round(m.closedPositionsNetProfit * 100) / 100 : null]);
+      typeof m.closedPositionsNetProfit === "number" ? Math.round(m.closedPositionsNetProfit * 100) / 100 : null,
+      // c[12]: when this copy started (ms), where eToro gives it.
+      copyStart(m)]);
   });
+  if (mirrors[0]) console.log("mirror keys: " + Object.keys(mirrors[0]).join(","));
   // The whole account, from the same answer: positions you opened yourself (not in a copy) and cash.
   const own = cp.positions || [];
   let ownAmt = 0, ownPnl = 0;
@@ -302,7 +305,31 @@ async function candles(id) {
   return { d: closes(d), h: closes(h) };
 }
 
-/* Daily closes with dates, for rebuilding past values: { id: [[yyyy-mm-dd, close], ...] }. One instrument at a time. */
+/* When a copy started, from whichever date field eToro's mirror carries (ms), else null. */
+function copyStart(m) {
+  for (const k of ["startedCopyDate", "copyStartDate", "mirrorStartDate", "startDate", "openDateTime", "openTimestamp", "creationDate", "createdDate"]) {
+    const t = m[k] ? new Date(m[k]).getTime() : NaN;
+    if (t > 0) return t;
+  }
+  return null;
+}
+
+/* The S&P 500 (SPX500 on eToro): its last daily closes with dates and its latest price, for "Since the last close" on Copy insights. */
+let MARKET = null;
+async function market() {
+  if (MARKET && Date.now() - MARKET.t < 10 * 60e3) return MARKET.d;
+  const found = await get("/api/v1/market-data/search", { internalSymbolFull: "SPX500" });
+  const hit = (found.items || []).find((x) => x && x.internalSymbolFull === "SPX500");
+  if (!hit) throw Object.assign(new Error("SPX500 not found"), { status: 404 });
+  const id = hit.instrumentId || hit.instrumentID;
+  const [c, r] = await Promise.all([getCandles(id, "OneDay", 6), getRates([id])]);
+  const closes = (((c.candles || [])[0] || {}).candles || []).map((x) => [String(x.fromDate).slice(0, 10), x.close]);
+  const rate = ((r.rates || [])[0] || {});
+  const d = { sym: "SPX500", closes, now: typeof rate.lastExecution === "number" ? rate.lastExecution : typeof rate.bid === "number" ? rate.bid : null };
+  MARKET = { t: Date.now(), d };
+  return d;
+}
+
 /* Each investor's monthly returns on eToro, whole record: { name: [[ISO date, gain %], ...] }. */
 async function investorGains(names) {
   const out = {};
@@ -320,6 +347,7 @@ async function investorGains(names) {
   return out;
 }
 
+/* Daily closes with dates, for rebuilding past values: { id: [[yyyy-mm-dd, close], ...] }. One instrument at a time. */
 async function priceHistory(ids) {
   const out = {};
   for (const id of ids) {
@@ -361,4 +389,4 @@ async function snapshotRows(date) {
   return { copies, positions };
 }
 
-module.exports = { enabled, buildViewModel, candles, priceHistory, investorGains, snapshotRows, withToken };
+module.exports = { enabled, buildViewModel, candles, priceHistory, investorGains, market, snapshotRows, withToken };
