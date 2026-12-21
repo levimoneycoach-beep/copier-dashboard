@@ -35,3 +35,18 @@ Numbers: eToro's own "Total invested" formula on Home matches eToro's portfolio 
 Fixed today: short names on Home; investor pages grouped one row per instrument; Transaction history shows 100 rows first; no "Sample data" flash for signed-in users; sidebar colour runs the full page; shares under 1% show as "<1%"; data routes rate-limited.
 
 Known limits (eToro data): eToro's demo trade history doesn't list trades closed inside copy positions, so the app shows eToro's own closed-profit total per copy instead. Dividends show $0 because eToro reports $0 on every position of the demo account. The value-over-time graph is an estimate rebuilt from daily prices.
+
+## Update: Dec 21 2026 (sign-in first, languages)
+
+Security
+- Sign-in screen first: someone not signed in sees only "Sign in with eToro" and a preview with made-up figures. No account data and no sample pages are shown before sign-in; menus stay hidden until the app knows the sign-in state.
+- Languages: translations swap plain text only (no HTML is built from page text), and the language choice stays in this browser.
+- New route `/api/gain` (investor monthly returns, S&P 500 context): GET only, needs sign-in, user names checked against a strict pattern (max 12), rate limited (30 a minute).
+- Logs: removed diagnostic log lines that recorded copied investor names, counts and fee amounts. Logs now keep status codes and generic notes only.
+- Vercel runtime errors in the past 24 hours: none.
+- Still open (low risk): sign-out is a GET link; the rate limit is per server instance; `/api/history` has no per-user check but stays off; the Smart Portfolio "Manage position" address is unconfirmed by eToro.
+
+QA
+- Sign-in screen checked on desktop (1366px) and phone (500px) in English, Spanish and French; Italian uses the same layout. A second sign-in button shows under the preview on phones.
+- Spanish checked signed in on Home and Copy insights (phone). Menus, headings, labels, notes, FAQ, dates, months and weekdays are translated in Spanish, French and Italian.
+- Known gaps: a few short phrases built from many pieces can still read slightly unnatural, and numbers keep the US format ($1,234.56).

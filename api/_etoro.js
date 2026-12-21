@@ -115,8 +115,6 @@ async function buildViewModel() {
   try {
     const yearAgo = new Date(Date.now() - 364 * 864e5).toISOString().slice(0, 10);
     trades = await getTradeHistory(yearAgo);
-    console.log("trade history links: copied (parentPositionId set) " + trades.filter((t) => t.parentPositionId).length + ", socialTradeId set " + trades.filter((t) => t.socialTradeId).length + ", socialTradeId matches a copy " + trades.filter((t) => mirrors.some((m) => m.mirrorID === t.socialTradeId)).length + ", mirrors " + mirrors.length);
-    console.log("trade history: " + trades.length + " closed trades (trade keys: " + Object.keys(trades[0] || {}).join(",") + ")");
   } catch (e) { console.error("trade history", e.status || "", e.message); }
   const mirrorUser = {}; mirrors.forEach((m) => { mirrorUser[m.mirrorID] = m.parentUsername; });
   // Closed trades carry no mirrorID; a copied trade has a parentPositionId (the investor's own position).
@@ -148,7 +146,6 @@ async function buildViewModel() {
   { // Diagnostics (field names and counts only, no account data): why stocks may lack a sector.
     const st = (instData.instrumentDisplayDatas || []).filter((d) => d.instrumentTypeID === 5);
     const withId = st.filter((d) => stockIndId(d) !== undefined), named = st.filter((d) => industryName[stockIndId(d)]);
-    console.log("sectors: industries listed " + Object.keys(industryName).length + " (list keys: " + Object.keys(indData).join(",") + "; item keys: " + Object.keys(indList[0] || {}).join(",") + "); stocks " + st.length + ", with an industry id " + withId.length + ", named " + named.length + "; stock record keys: " + Object.keys(st[0] || {}).join(","));
   }
   (rateData.rates || []).forEach((r) => { const s = symById[r.instrumentID]; if (s) INS[s].p = r.lastExecution || r.bid; });
 
@@ -190,8 +187,6 @@ async function buildViewModel() {
       profile: "https://www.etoro.com/people/" + encodeURIComponent(n.toLowerCase())
     };
   });
-  console.log("mirror kinds:", kinds.join("; "));
-  console.log("trade info: " + names.map((n, i) => n + " gain=" + ranks[i].gain + " risk=" + ranks[i].riskScore + " copiers=" + ranks[i].copiers + " base=" + ranks[i].baseLineCopiers).join("; "));
 
   // Copies and their open positions
   /* Prices are in each instrument's own currency (London stocks in pence), so values are worked out from
@@ -223,7 +218,6 @@ async function buildViewModel() {
       // c[12]: when this copy started (ms), where eToro gives it.
       copyStart(m)]);
   });
-  if (mirrors[0]) console.log("mirror keys: " + Object.keys(mirrors[0]).join(","));
   // The whole account, from the same answer: positions you opened yourself (not in a copy) and cash.
   const own = cp.positions || [];
   let ownAmt = 0, ownPnl = 0;
@@ -238,12 +232,10 @@ async function buildViewModel() {
   ACCT.totalInvested = Math.round((sum(own, (p) => p.amount) + sum(mirrors, (m) => sum(m.positions, (p) => p.amount)) +
     sum(mirrors, (m) => (m.availableAmount || 0) - (m.closedPositionsNetProfit || 0)) +
     sum((cp.ordersForOpen || []).filter((o) => !o.mirrorID), (o) => (o.amount || 0) + (o.totalExternalCosts || 0)) + sum(cp.orders, (o) => o.amount)) * 100) / 100;
-  console.log("closed in copies (eToro closedPositionsNetProfit): present on " + mirrors.filter((m) => typeof m.closedPositionsNetProfit === "number").length + " of " + mirrors.length + " copies, non-zero on " + mirrors.filter((m) => m.closedPositionsNetProfit).length);
   { // Diagnostics (field names and counts only): where dividends show up.
     const all = mirrors.flatMap((m) => m.positions || []).concat(own);
     const fees = all.filter((p) => typeof p.totalFees === "number"), neg = fees.filter((p) => p.totalFees < 0);
     const feeKeys = [...new Set(all.flatMap((p) => Object.keys(p).filter((k) => /fee|div|tax|interest/i.test(k))))];
-    console.log("dividends: positions " + all.length + ", with totalFees " + fees.length + ", negative " + neg.length + ", positive " + fees.filter((p) => p.totalFees > 0).length + "; fee-like keys: " + feeKeys.join(",") + "; portfolio keys: " + Object.keys(cp).join(",") + "; position keys: " + Object.keys(all[0] || {}).join(","));
   }
   Object.keys(usd).forEach((s) => { if (INS[s] && usd[s].units > 0) INS[s].p = usd[s].now / usd[s].units; });
 
@@ -283,7 +275,6 @@ async function buildViewModel() {
   // Fees and dividends on closed copied trades of the past year, by the same sign rule.
   const FEES = { closedDiv: 0, closedChg: 0, closedN: 0, openDiv: 0, openChg: 0 };
   trades.forEach((t) => { if (!isCopied(t)) return; const f = feeOf(pickAny(t, ["fees", "totalFees"])); FEES.closedN++; if (f > 0) FEES.closedDiv += f; else FEES.closedChg -= f; });
-  console.log("history rows: " + HIST.length + " (closed trades in copy positions: " + HIST.filter((h) => h[2] === "close").length + ")");
 
   // Projected income: dividends per share for held stocks and ETFs. Optional: the page loads without it.
   let DIVS = {}, DIVON = false;
@@ -295,7 +286,6 @@ async function buildViewModel() {
 
   COPIES.forEach((c) => { FEES.openDiv += c[5] || 0; FEES.openChg += c[10] || 0; });
   Object.keys(FEES).forEach((k) => { FEES[k] = Math.round(FEES[k] * 100) / 100; });
-  console.log("fees: open div " + FEES.openDiv + ", open charged " + FEES.openChg + ", closed div " + FEES.closedDiv + ", closed charged " + FEES.closedChg + " over " + FEES.closedN + " closed copied trades");
   return { INV, INS, POS, COPIES, FEED, CLOSED, HIST, DIVS, DIVON, ACCT, FEES, ACCOUNT: acct() };
 }
 
@@ -343,7 +333,6 @@ async function investorGains(names) {
     }
     await sleep(120);
   }
-  console.log("investor gains: " + names.map((n) => n + "=" + (out[n] ? out[n].length : "none")).join(", "));
   return out;
 }
 
