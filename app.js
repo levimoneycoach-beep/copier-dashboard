@@ -123,7 +123,7 @@ function renderInsights() {
   var visit = typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "";
   if (!visit && CD.source === "etoro") visit = '<section class="sec visit"><div class="sechead"><h2>Since your last visit</h2></div><p class="secnote">This visit is now saved in this browser. From your next visit, the change in value shows here.</p></section>';
   return '<section class="sec"><h1>Copy insights</h1><p class="lede">Plain facts about your copy positions. Not investment advice.</p></section>' + visit +
-    insightFacts(H, tot) + '<section class="sec" id="ctxsec"></section><section class="sec" id="ddsec"></section>' + investorFacts() +
+    '<section class="sec" id="ctxsec"></section>' + insightFacts(H, tot) + '<section class="sec" id="ddsec"></section>' + investorFacts() +
     (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "");
 }
 /* Per investor: their eToro risk score and return this year next to your money with them, your result, and how many open positions are in profit. */
