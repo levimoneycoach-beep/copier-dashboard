@@ -18,6 +18,7 @@
   function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Transaction history · Copy Dashboard"; }
   // eToro sign-in first: with sign-in set up, someone who is not signed in sees only the sign-in screen.
   cdJson("/api/config").catch(function () { return {}; }).then(function (cfg) {
+    document.body.classList.remove("booting");
     if (cfg && cfg.sso && !cfg.signedIn) return gate();
     start();
   });
