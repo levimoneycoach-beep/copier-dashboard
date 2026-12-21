@@ -183,7 +183,7 @@ function ddSection(whole, per) {
     "<div><span>Today vs the year's high</span><b>" + (m.fromHigh < 0.001 ? "At the high" : "-" + (m.fromHigh * 100).toFixed(1) + "%") + "</b><em>high of " + money(m.hi, 0) + "</em></div></div>" +
     '<p class="ddstory">Your copy positions were worth <b>' + money(m.peak, 0) + "</b> on " + ddDate(m.pk) + ", fell to <b>" + money(m.low, 0) + "</b> by " + ddDate(m.tr) +
     (m.rec !== null ? ", and were back at " + money(m.peak, 0) + " on " + ddDate(m.rec) + "." : ", and haven't got back to " + money(m.peak, 0) + " yet.") + "</p>" +
-    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddaxis"><span>' + ddDate(0) + "</span><span>Today</span></div><div class=\"ddkey\"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
+    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddaxis"><span>' + ddDate(0) + "</span><span>Today</span></div>" + '<div class="ddkey"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
   if (per.length) out += '<table class="hold ddtable"><thead><tr><th>Copy position</th><th>Biggest drop</th><th>Time to recover</th><th class="hide-sm">Today vs high</th></tr></thead><tbody>' +
     per.map(function (p) {
       var x = maxDrawdown(p.v);
