@@ -80,59 +80,128 @@ function phKey(id) { return "cd_ph_" + new Date().toISOString().slice(0, 10) + "
 function phGet(id) { try { var v = localStorage.getItem(phKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function phPut(id, rows) { try { localStorage.setItem(phKey(id), JSON.stringify(rows)); } catch (e) {} }
 function phTidy() { try { var today = "cd_ph_" + new Date().toISOString().slice(0, 10) + "_"; Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cd_ph_") === 0 && k.indexOf(today) !== 0) localStorage.removeItem(k); }); } catch (e) {} }
-function rebuildChart(hero, id, title, user, refs) {
-  if (!COPIES.length || !POS.length) return; // nothing to draw for an account with no copy positions
-  var rows = POS.filter(function (r) { return (!user || r[1] === user) && INS[r[0]] && r[9] !== null && r[9] !== undefined; });
-  var cash = 0; COPIES.forEach(function (c) { if (!user || c[0] === user) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
-  var nowVal = function (r) { var dir = r[8] === false ? -1 : 1; return Math.max(0, r[9] + dir * (INS[r[0]].p - r[4]) * r[3]); };
-  var openNow = rows.reduce(function (s, r) { return s + nowVal(r); }, 0);
-  var byId = {}; rows.forEach(function (r) { var i = INS[r[0]].id; (byId[i] = byId[i] || { v: 0 }).v += nowVal(r); });
-  var ids = Object.keys(byId).sort(function (a, b) { return byId[b].v - byId[a].v; });
-  var days = [], k; for (k = CH_D; k >= 0; k--) { var t = new Date(); t.setUTCDate(t.getUTCDate() - k); days.push(t.toISOString().slice(0, 10)); }
-  var closes = {};
-  function align(list) { var m = {}, out = [], last = null, first = null; list.forEach(function (x) { m[x[0]] = x[1]; if (first === null) first = x[1]; });
-    days.forEach(function (d) { if (m[d] !== undefined) last = m[d]; out.push(last !== null ? last : first); }); return out; }
-  function series() {
-    var raw = days.map(function (d, k) {
-      var dayEnd = Date.parse(d + "T23:59:59Z");
-      return rows.reduce(function (s, r) {
-        var c = closes[INS[r[0]].id], lev = r[7] || 1, dir = r[8] === false ? -1 : 1;
-        if (r[11] && dayEnd < r[11]) return s + r[9];
-        if (!c || !c[k] || !r[10]) return s + nowVal(r);
-        return s + Math.max(0, r[9] * (1 + dir * lev * (c[k] / r[10] - 1)));
-      }, 0);
-    });
-    var f = raw[CH_D] > 0 ? openNow / raw[CH_D] : 1; if (f < 0.8 || f > 1.25) f = 1;
-    return { d: raw.map(function (x) { return cash + x * f; }), h: [] };
-  }
-  hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chartNote(title, "Rebuilding past values from eToro's price history…") + "</div>");
-  var wrap = document.getElementById("rb-" + id), done = 0;
-  function draw(final) {
-    if (!final) { wrap.innerHTML = chartNote(title, "Rebuilding past values from eToro's price history: " + done + " of " + ids.length + " instruments so far…"); return; }
-    wrap.innerHTML = chart(id, title, series(), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") +
-      '<p class="rbnote">' + (final ? RB_NOTE : "Still loading prices: " + done + " of " + ids.length + " instruments so far. The rest count at today's value until then.") + "</p>";
-    initCharts();
-  }
+/* Shared by the value graph and the drawdown on Copy insights: daily closes per instrument, kept for the day. */
+var RB_CLOSES = {}, RB_DAYS = null;
+function rbDays() { if (!RB_DAYS) { RB_DAYS = []; for (var k = CH_D; k >= 0; k--) { var t = new Date(); t.setUTCDate(t.getUTCDate() - k); RB_DAYS.push(t.toISOString().slice(0, 10)); } } return RB_DAYS; }
+function rbAlign(list) { var m = {}, out = [], last = null, first = null; list.forEach(function (x) { m[x[0]] = x[1]; if (first === null) first = x[1]; });
+  rbDays().forEach(function (d) { if (m[d] !== undefined) last = m[d]; out.push(last !== null ? last : first); }); return out; }
+function rbRows(user) { return POS.filter(function (r) { return (!user || r[1] === user) && INS[r[0]] && r[9] !== null && r[9] !== undefined; }); }
+function rbNowVal(r) { var dir = r[8] === false ? -1 : 1; return Math.max(0, r[9] + dir * (INS[r[0]].p - r[4]) * r[3]); }
+function rbIds(user) { var byId = {}; rbRows(user).forEach(function (r) { var i = INS[r[0]].id; byId[i] = (byId[i] || 0) + rbNowVal(r); }); return Object.keys(byId).sort(function (a, b) { return byId[b] - byId[a]; }); }
+/* Fetch the closes not yet loaded (10 instruments a call), then call done(). progress(done, total) runs along the way. */
+function rbLoad(ids, progress, done) {
   phTidy();
-  var todo = ids.filter(function (i) { var c = phGet(i); if (c) { closes[i] = align(c); done++; return false; } return true; });
-  var batches = []; for (k = 0; k < todo.length; k += 10) batches.push(todo.slice(k, k + 10));
-  if (!batches.length) return draw(true);
+  var n = 0, todo = ids.filter(function (i) { if (RB_CLOSES[i]) { n++; return false; } var c = phGet(i); if (c) { RB_CLOSES[i] = rbAlign(c); n++; return false; } return true; });
+  var batches = [], k; for (k = 0; k < todo.length; k += 10) batches.push(todo.slice(k, k + 10));
+  if (!batches.length) return done();
   var b = 0;
   (function next() {
-    if (b >= batches.length) return draw(true);
     var ask = batches[b++];
     cdJson("/api/pricehist?ids=" + ask.join(",")).then(function (got) {
-      ask.forEach(function (i) { if (got && Array.isArray(got[i]) && got[i].length) { phPut(i, got[i]); closes[i] = align(got[i]); } done++; });
-    }).catch(function () { done += ask.length; }).then(function () {
-      if (b >= batches.length) return draw(true);
-      if (b === 1 || b % 3 === 0) draw(false);
+      ask.forEach(function (i) { if (got && Array.isArray(got[i]) && got[i].length) { phPut(i, got[i]); RB_CLOSES[i] = rbAlign(got[i]); } n++; });
+    }).catch(function () { n += ask.length; }).then(function () {
+      if (b >= batches.length) return done();
+      if (progress && (b === 1 || b % 3 === 0)) progress(n, ids.length);
       setTimeout(next, 400);
     });
   })();
 }
+/* Value of one copy position (or all of them) on each of the past 366 days. */
+function rbSeries(user) {
+  var rows = rbRows(user), days = rbDays();
+  var cash = 0; COPIES.forEach(function (c) { if (!user || c[0] === user) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
+  var openNow = rows.reduce(function (s, r) { return s + rbNowVal(r); }, 0);
+  var raw = days.map(function (d, k) {
+    var dayEnd = Date.parse(d + "T23:59:59Z");
+    return rows.reduce(function (s, r) {
+      var c = RB_CLOSES[INS[r[0]].id], lev = r[7] || 1, dir = r[8] === false ? -1 : 1;
+      if (r[11] && dayEnd < r[11]) return s + r[9];
+      if (!c || !c[k] || !r[10]) return s + rbNowVal(r);
+      return s + Math.max(0, r[9] * (1 + dir * lev * (c[k] / r[10] - 1)));
+    }, 0);
+  });
+  var f = raw[CH_D] > 0 ? openNow / raw[CH_D] : 1; if (f < 0.8 || f > 1.25) f = 1;
+  return { d: raw.map(function (x) { return cash + x * f; }), h: [] };
+}
+function rebuildChart(hero, id, title, user, refs) {
+  if (!COPIES.length || !POS.length) return; // nothing to draw for an account with no copy positions
+  var ids = rbIds(user);
+  hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chartNote(title, "Rebuilding past values from eToro's price history…") + "</div>");
+  var wrap = document.getElementById("rb-" + id);
+  rbLoad(ids, function (n, tot) { wrap.innerHTML = chartNote(title, "Rebuilding past values from eToro's price history: " + n + " of " + tot + " instruments so far…"); }, function () {
+    wrap.innerHTML = chart(id, title, rbSeries(user), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") + '<p class="rbnote">' + RB_NOTE + "</p>";
+    initCharts();
+  });
+}
+
+/* Biggest drop (max drawdown) and time to recover, from a daily value series. */
+function maxDrawdown(v) {
+  var peak = v[0], pi = 0, best = null, k;
+  for (k = 1; k < v.length; k++) {
+    if (v[k] >= peak) { peak = v[k]; pi = k; continue; }
+    var dd = (peak - v[k]) / peak;
+    if (!best || dd > best.dd) best = { dd: dd, pk: pi, tr: k, peak: peak, low: v[k] };
+  }
+  if (!best || best.dd < 0.001) return null;
+  best.rec = null;
+  for (k = best.tr + 1; k < v.length; k++) if (v[k] >= best.peak) { best.rec = k; break; }
+  var hi = Math.max.apply(null, v); best.fromHigh = hi > 0 ? (hi - v[v.length - 1]) / hi : 0; best.hi = hi;
+  return best;
+}
+function ddDate(k) { var d = CD.source === "etoro" ? new Date(rbDays()[k] + "T12:00:00Z") : chDate("d", CH_D - k); return d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear(); }
+function ddDays(a, b) { var n = b - a; return n + (n === 1 ? " day" : " days"); }
+/* Small picture of the drop: the value line, the drop shaded, the high and the low marked. */
+function ddSvg(v, m) {
+  var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || hi * 0.01, W = 1000, H = 220;
+  var X = function (k) { return (k / (v.length - 1) * W).toFixed(1); }, Y = function (x) { return (8 + (1 - (x - lo) / sp) * (H - 16)).toFixed(1); };
+  var line = v.map(function (x, k) { return (k ? "L" : "M") + X(k) + " " + Y(x); }).join("");
+  var end = m.rec === null ? v.length - 1 : m.rec;
+  var band = '<rect x="' + X(m.pk) + '" y="0" width="' + (X(end) - X(m.pk)).toFixed(1) + '" height="' + H + '" class="ddband"/>';
+  return '<svg class="ddsvg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + band +
+    '<line x1="' + X(m.pk) + '" x2="' + X(end) + '" y1="' + Y(m.peak) + '" y2="' + Y(m.peak) + '" class="ddpeak" vector-effect="non-scaling-stroke"/>' +
+    '<path d="' + line + '" class="ddline" vector-effect="non-scaling-stroke"/></svg>' +
+    '<span class="dddot hi" style="left:' + (m.pk / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.peak) / H * 100).toFixed(2) + '%"></span>' +
+    '<span class="dddot lo" style="left:' + (m.tr / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.low) / H * 100).toFixed(2) + '%"></span>' +
+    (m.rec !== null ? '<span class="dddot back" style="left:' + (m.rec / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(v[m.rec]) / H * 100).toFixed(2) + '%"></span>' : "");
+}
+function ddSection(whole, per) {
+  var m = maxDrawdown(whole);
+  var out = '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Past year</p></div>' +
+    '<p class="ddexplain"><b>Biggest drop</b> is the largest fall from a high point to the lowest point after it. <b>Time to recover</b> is how long it took from that low to get back up to the high.</p>';
+  if (!m) return out + '<p class="secnote">No drop in the past year: your copy positions kept making new highs.</p>';
+  var amt = m.peak - m.low;
+  out += '<div class="ddcards"><div><span>Biggest drop</span><b class="down">-' + (m.dd * 100).toFixed(1) + '%</b><em>-' + money(amt, 0) + "</em></div>" +
+    "<div><span>Time to recover</span><b>" + (m.rec !== null ? ddDays(m.tr, m.rec) : "Not yet") + "</b><em>" + (m.rec !== null ? "back to the high on " + ddDate(m.rec) : ddDays(m.tr, whole.length - 1) + " since the low") + "</em></div>" +
+    "<div><span>Today vs the year's high</span><b>" + (m.fromHigh < 0.001 ? "At the high" : "-" + (m.fromHigh * 100).toFixed(1) + "%") + "</b><em>high of " + money(m.hi, 0) + "</em></div></div>" +
+    '<p class="ddstory">Your copy positions were worth <b>' + money(m.peak, 0) + "</b> on " + ddDate(m.pk) + ", fell to <b>" + money(m.low, 0) + "</b> by " + ddDate(m.tr) +
+    (m.rec !== null ? ", and were back at " + money(m.peak, 0) + " on " + ddDate(m.rec) + "." : ", and haven't got back to " + money(m.peak, 0) + " yet.") + "</p>" +
+    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddkey"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
+  if (per.length) out += '<table class="hold ddtable"><thead><tr><th>Copy position</th><th>Biggest drop</th><th>Time to recover</th><th class="hide-sm">Today vs high</th></tr></thead><tbody>' +
+    per.map(function (p) {
+      var x = maxDrawdown(p.v);
+      return '<tr class="link" data-href="' + ilink(p.n) + '"><td>' + person(p.n) + "</td><td>" + (x ? '<span class="down">-' + (x.dd * 100).toFixed(1) + "%</span>" : "None") + "</td><td>" +
+        (!x ? "–" : x.rec !== null ? ddDays(x.tr, x.rec) : "Not yet, " + ddDays(x.tr, p.v.length - 1) + " so far") + '</td><td class="hide-sm">' + (!x || x.fromHigh < 0.001 ? "At the high" : "-" + (x.fromHigh * 100).toFixed(1) + "%") + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  return out + '<p class="rbnote">' + (CD.source === "etoro" ? "Worked out from daily values rebuilt from eToro prices for the positions you hold now, so treat it as an estimate. " : "Sample data. ") + "Tap a row to see that copy position. Facts, not advice.</p>";
+}
+function fillDrawdown() {
+  var box = document.getElementById("ddsec"); if (!box || !COPIES.length) return;
+  var names = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); }).map(function (c) { return c[0]; });
+  if (CD.source !== "etoro") {
+    var inv = 0, val = 0; COPIES.forEach(function (c) { inv += c[1]; val += c[2]; });
+    box.innerHTML = ddSection(series("home", inv, val, 0.05).d, names.map(function (n) { var c = copyOf(n); return { n: n, v: series("c" + n, c[1], c[2], 0.06).d }; }));
+    return;
+  }
+  if (!POS.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">Working it out from eToro\'s price history…</p>';
+  rbLoad(rbIds(""), function (n, tot) { box.querySelector(".secnote").textContent = "Working it out from eToro's price history: " + n + " of " + tot + " instruments so far…"; }, function () {
+    box.innerHTML = ddSection(rbSeries("").d, names.map(function (n) { return { n: n, v: rbSeries(n).d }; }));
+  });
+}
 function addCharts() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), q = new URLSearchParams(location.search);
   var hero = document.querySelector("#view .hero"), html = "", real = CD.source === "etoro";
+  if (path === "insights") return fillDrawdown();
   if (!hero) return;
   var NA = "This graph is built from a daily snapshot of your copy positions taken at 12:00 GMT. It starts with the first snapshot, so it fills in day by day.";
   /* Real mode: copy values come from the daily snapshots (api/history), daily points only. */
