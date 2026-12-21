@@ -58,7 +58,7 @@ function fillContext() {
     return;
   }
   box.innerHTML = ctxWrap("", null);
-  var mkt = cdJson("/api/market").catch(function () { return null; });
+  var mkt = cdJson("/api/gain?market=1").catch(function () { return null; });
   var prices = new Promise(function (ok) { rbLoad(rbIds(""), null, ok); });
   Promise.all([mkt, prices]).then(function (got) {
     var m = got[0], todayStr = new Date().toISOString().slice(0, 10), line = "", prev = null, label = "Since yesterday";
