@@ -1,16 +1,21 @@
 /* Copy Dashboard: page rendering. Data comes from the data layer in data.js (CD.load). */
 
+/* Numbers follow the chosen language: $1,234.56 in English, 1.234,56 $ in Spanish and Italian, 1 234,56 $ in French. */
+var CD_LOC = { en: "en-GB", es: "es-ES", fr: "fr-FR", it: "it-IT" }[typeof CD_LANG === "string" ? CD_LANG : "en"] || "en-GB";
+function cdN(v, d) { return Number(v).toLocaleString(CD_LOC, { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function money(v, d) {
   if (v === null || v === undefined || isNaN(v)) return "n/a";
   d = d === undefined ? 2 : d;
-  var s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return (v < 0 ? "-$" : "$") + s;
+  var s = cdN(Math.abs(v), d);
+  if (CD_LOC === "en-GB") return (v < 0 ? "-$" : "$") + s;
+  return (v < 0 ? "-" : "") + s + "\u00a0$";
 }
 function signed(v) { if (v === null || v === undefined || isNaN(v)) return "n/a"; if (Math.abs(v) < 0.005) return money(0); return (v > 0 ? "+" : "-") + money(Math.abs(v)); }
-function num(v) { return v === null || v === undefined ? "n/a" : Number(v).toLocaleString("en-US"); }
-function pct(v) { if (v === null || v === undefined || !isFinite(v)) return "n/a"; if (Math.abs(v) < 0.05) return "0.0%"; return (v > 0 ? "+" : "") + v.toFixed(1) + "%"; }
-function sharePct(v) { return v > 0 && v < 0.5 ? "<1%" : v.toFixed(0) + "%"; }
-function units(u) { return u < 1 ? u.toFixed(4) : u.toFixed(2); }
+function num(v) { return v === null || v === undefined ? "n/a" : Number(v).toLocaleString(CD_LOC); }
+function cdPct(s) { return CD_LOC === "fr-FR" || CD_LOC === "es-ES" ? s + "\u00a0%" : s + "%"; }
+function pct(v) { if (v === null || v === undefined || !isFinite(v)) return "n/a"; if (Math.abs(v) < 0.05) return cdPct(cdN(0, 1)); return (v > 0 ? "+" : "") + cdPct(cdN(v, 1)); }
+function sharePct(v) { return v > 0 && v < 0.5 ? "<" + cdPct("1") : cdPct(cdN(v, 0)); }
+function units(u) { return cdN(u, u < 1 ? 4 : 2); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function initials(n) { var m = n.replace(/[^A-Za-z]/g, " ").trim().split(/\s+/); var s = n.match(/[A-Z]/g) || [n[0]]; return (s[0] + (s[1] || "")).toUpperCase(); }
 /* Pictures: eToro's own picture over a coloured letter square. If the picture is missing or fails to

@@ -192,7 +192,10 @@ document.addEventListener("click", function (e) {
 /* Signing out clears what this tab kept. */
 document.addEventListener("click", function (e) {
   var a = e.target.closest && e.target.closest('a[href="/api/auth/logout"]');
-  if (a) try { sessionStorage.clear(); } catch (x) {}
+  if (!a) return;
+  e.preventDefault();
+  try { sessionStorage.clear(); } catch (x) {}
+  fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(function () {}).then(function () { location.href = "/"; });
 });
 
 /* Phone header: refresh button reloads eToro data now instead of the copy kept for this tab. */

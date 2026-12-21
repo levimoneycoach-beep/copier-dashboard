@@ -36,9 +36,9 @@
   function gatePreview() {
     var col = { Q: "#2f6fdb", N: "#8a4fd8", A: "#e07a1f" }, row = function (n, v, p) { return '<li><span class="gpav" style="background:' + col[n.charAt(0)] + '">' + n.charAt(0) + "</span><b>" + n + "</b><span>" + v + '</span><span class="up">' + p + "</span></li>"; };
     return '<aside class="gateprev"><h2>' + cdT("gate.why") + '</h2><div class="gpcard"><p class="gpex">' + cdT("gate.ex") + "</p>" +
-      '<p class="gptot"><span>' + cdT("gate.total") + "</span><b>$20,586.60</b><span class=\"up\">+$2,586.60 (+14.4%)</span></p>" +
+      '<p class="gptot"><span>' + cdT("gate.total") + "</span><b>" + money(20586.6) + "</b><span class=\"up\">" + signed(2586.6) + " (" + pct(14.37) + ")</span></p>" +
       '<svg class="gpspark" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 L25,37 L50,39 L75,32 L100,34 L125,27 L150,29 L175,22 L200,24 L225,16 L250,18 L275,10 L300,6 L300,48 L0,48Z" fill="rgba(31,122,69,.12)"/><path d="M0,40 L25,37 L50,39 L75,32 L100,34 L125,27 L150,29 L175,22 L200,24 L225,16 L250,18 L275,10 L300,6" fill="none" stroke="#1f7a45" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>' +
-      "<h3>" + cdT("gate.yours") + '</h3><ul class="gplist">' + row("QuietCompounder", "$9,310.40", "+16.4%") + row("NorthRidgeCap", "$6,906.00", "+15.1%") + row("AtlasYield", "$4,370.20", "+9.3%") + "</ul>" +
+      "<h3>" + cdT("gate.yours") + '</h3><ul class="gplist">' + row("QuietCompounder", money(9310.4), pct(16.38)) + row("NorthRidgeCap", money(6906), pct(15.1)) + row("AtlasYield", money(4370.2), pct(9.255)) + "</ul>" +
       '<p class="gpmove"><span class="gppill">NEW</span><b>AtlasYield</b> ' + cdT("gate.move") + ' NVDA <span class="muted">· ' + cdT("gate.ago") + "</span></p></div>" +
       '<ul class="gpfeat">' + ["f1", "f2", "f3", "f4", "f5"].map(function (k) { return "<li>" + cdT("gate." + k) + "</li>"; }).join("") + '</ul><p class="gpcta"><a class="gatebtn" href="/api/auth/login">' + cdT("gate.btn") + "</a></p></aside>";
   }
