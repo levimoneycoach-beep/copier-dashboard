@@ -89,7 +89,7 @@ var FOLD = {
   "Distance to your copy stop-loss": { sum: "How far each copy position can fall before eToro closes it" },
   "Month by month": { sum: "Positions opened and closed each month" }
 };
-function foldKey(s) { var h = s.querySelector(".sechead h2"); return s.id && FOLD[s.id] ? s.id : h ? h.textContent.trim() : ""; }
+function foldKey(s) { var h = s.querySelector(".sechead h2"); return s.id && FOLD[s.id] ? s.id : h ? (h.getAttribute("data-en") || h.textContent.trim()) : ""; }
 function cdFold() {
   if (location.pathname.replace(/\/$/, "") !== "/insights") return;
   var view = document.getElementById("view"); if (!view) return;

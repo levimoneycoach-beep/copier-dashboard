@@ -150,3 +150,21 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .fbar{display:block;height:5px;background:#e8ece3;border-radius:3px;overflow:hidden;margin:4px 0 2px}
 .fbar i{display:block;height:100%;background:var(--brand);border-radius:3px}
 @media (max-width:860px){.ftiles{grid-template-columns:repeat(2,1fr);gap:8px}.ftile{padding:10px 11px}.ftile b{font-size:20px}.ftile span{font-size:12px}}
+
+/* Sign-in screen: the only thing shown until someone signs in with eToro */
+body.gate .topbar,body.gate .side,body.gate .tabbar,body.gate footer,body.gate .sample,body.gate .authbar,body.gate .kindbar{display:none!important}
+body.gate .app{display:block}body.gate main{max-width:none;margin:0;padding:0}
+.gatebox{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.gatebox img{border-radius:16px;margin-bottom:12px}.gatebox h1{margin:0 0 8px}
+.gatebox .lede{max-width:420px;margin:0 auto 18px}
+.gatebtn{display:inline-block;background:var(--brand);color:#fff;padding:14px 28px;font-weight:700;font-size:17px;text-decoration:none;border-radius:8px}
+.gatebtn:hover{filter:brightness(1.08)}
+.gateerr{color:#b83a2e;font-weight:600}.gatefine{color:var(--muted);font-size:13px;margin-top:18px}
+/* Language switch, bottom left */
+.langsw{position:fixed;left:14px;bottom:14px;z-index:30;font-size:14px}
+.langbtn{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 10px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);color:var(--ink)}
+.langsw .flag{width:22px;height:15px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.langlist{position:absolute;left:0;bottom:calc(100% + 6px);margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:170px}
+.langlist button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink);text-align:left}
+.langlist button:hover,.langlist button[aria-current]{background:#f3f3ef}
+@media (max-width:860px){body:not(.gate) .langsw{bottom:calc(72px + env(safe-area-inset-bottom));left:10px}.langbtn{padding:5px 8px}}
