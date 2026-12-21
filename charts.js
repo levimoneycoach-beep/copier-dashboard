@@ -231,7 +231,7 @@ function fillDrawdown() {
   var draw = function (got) {
     var cards = names.filter(function (n) { return got[n] && got[n].length > 2; }).map(function (n) { return ddCard(n, got[n]); });
     if (!cards.length) { box.innerHTML = ""; return; }
-    box.innerHTML = ddWrap(cards.slice(0, 3).join(""), cards.slice(3).join(""));
+    box.innerHTML = ddWrap(cards.slice(0, 3).join(""), cards.slice(3).join("")); if (typeof cdFold === "function") cdFold();
   };
   if (CD.source !== "etoro") { var g = {}; names.forEach(function (n) { g[n] = ddSample(n); }); return draw(g); }
   box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">Loading each investor\'s record from eToro…</p>';
@@ -244,7 +244,7 @@ function fillDrawdown() {
 function addCharts() {
   var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), q = new URLSearchParams(location.search);
   var hero = document.querySelector("#view .hero"), html = "", real = CD.source === "etoro";
-  if (path === "insights") { if (typeof fillContext === "function") fillContext(); return fillDrawdown(); }
+  if (path === "insights") { if (typeof fillContext === "function") fillContext(); fillDrawdown(); if (typeof cdFold === "function") cdFold(); return; }
   if (!hero) return;
   var NA = "This graph is built from a daily snapshot of your copy positions taken at 12:00 GMT. It starts with the first snapshot, so it fills in day by day.";
   /* Real mode: copy values come from the daily snapshots (api/history), daily points only. */

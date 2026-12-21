@@ -54,10 +54,10 @@ function fillContext() {
   if (CD.source !== "etoro") {
     var today = {}, tot = 0, base = 0;
     COPIES.forEach(function (c) { var d = series("c" + c[0], c[1], c[2], 0.06).d, v = d[d.length - 1] - d[d.length - 2]; today[c[0]] = { v: v, p: v / d[d.length - 2], label: "Since yesterday" }; tot += v; base += d[d.length - 2]; });
-    box.innerHTML = ctxWrap("Since yesterday: the S&amp;P 500 moved -0.8%, and your copy positions moved " + ctxPct(tot / base) + " (" + ctxSigned(tot) + "). Sample data.", today);
+    setTimeout(cdFold, 0); box.innerHTML = ctxWrap("Since yesterday: the S&amp;P 500 moved -0.8%, and your copy positions moved " + ctxPct(tot / base) + " (" + ctxSigned(tot) + "). Sample data.", today);
     return;
   }
-  box.innerHTML = ctxWrap("", null);
+  box.innerHTML = ctxWrap("", null); cdFold();
   var mkt = cdJson("/api/gain?market=1").catch(function () { return null; });
   var prices = new Promise(function (ok) { rbLoad(rbIds(""), null, ok); });
   Promise.all([mkt, prices]).then(function (got) {
@@ -74,6 +74,54 @@ function fillContext() {
       line = label + ": the S&amp;P 500 moved <b class=\"" + ctxCls(sp) + "\">" + ctxPct(sp) + "</b>, and your copy positions moved <b class=\"" + ctxCls(all.p) + "\">" + ctxPct(all.p) + "</b> (" + ctxSigned(all.v) + ")." +
         (Math.abs(sp) < 0.0005 ? " The US market hasn't moved since then, so most of today's change is from crypto and markets that are open." : "");
     } else line = label + ": your copy positions moved <b class=\"" + ctxCls(all.p) + "\">" + ctxPct(all.p) + "</b> (" + ctxSigned(all.v) + "). The S&amp;P 500's move couldn't be loaded just now.";
-    box.innerHTML = ctxWrap(line, today);
+    box.innerHTML = ctxWrap(line, today); cdFold();
   });
 }
+
+/* Copy insights is long, so most sections start folded: a title and one line, tap to open.
+   Open by default: Since your last visit and the whole-story section. Each person's choice is kept in this browser. */
+var FOLD = {
+  "Since your last visit": { open: true },
+  "ctxsec": { open: true },
+  "About your positions": { sum: "Your biggest holdings, overlap between investors, leverage and cash" },
+  "ddsec": { sum: "Each investor's biggest fall in 5 years, and how long it took to get back" },
+  "Your investors, side by side": { sum: "Risk score, their return this year and your result, per investor" },
+  "Distance to your copy stop-loss": { sum: "How far each copy position can fall before eToro closes it" },
+  "Month by month": { sum: "Positions opened and closed each month" }
+};
+function foldKey(s) { var h = s.querySelector(".sechead h2"); return s.id && FOLD[s.id] ? s.id : h ? h.textContent.trim() : ""; }
+function cdFold() {
+  if (location.pathname.replace(/\/$/, "") !== "/insights") return;
+  var view = document.getElementById("view"); if (!view) return;
+  Array.prototype.forEach.call(view.querySelectorAll("section.sec"), function (s) {
+    var k = foldKey(s), f = FOLD[k]; if (!f) return;
+    if (!s.classList.contains("foldable")) {
+      var saved = null; try { saved = localStorage.getItem("cd_fold_" + k); } catch (e) {}
+      s.classList.add("foldable");
+      if (saved ? saved === "closed" : !f.open) s.classList.add("fold");
+      if (f.sum) s.setAttribute("data-sum", f.sum);
+    }
+    var head = s.querySelector(".sechead");
+    if (head && !head.hasAttribute("role")) { head.setAttribute("role", "button"); head.setAttribute("tabindex", "0"); }
+    if (head) head.setAttribute("aria-expanded", s.classList.contains("fold") ? "false" : "true");
+  });
+  var top = view.querySelector("section.sec .lede");
+  if (top && !view.querySelector(".foldall")) top.insertAdjacentHTML("afterend", '<p class="foldall"><a href="#" data-foldall="open">Open all</a> · <a href="#" data-foldall="close">Close all</a></p>');
+}
+function foldSet(s, closed) {
+  s.classList.toggle("fold", closed);
+  try { localStorage.setItem("cd_fold_" + foldKey(s), closed ? "closed" : "open"); } catch (e) {}
+  var head = s.querySelector(".sechead"); if (head) head.setAttribute("aria-expanded", closed ? "false" : "true");
+}
+document.addEventListener("click", function (e) {
+  var all = e.target.closest && e.target.closest("[data-foldall]");
+  if (all) { e.preventDefault(); Array.prototype.forEach.call(document.querySelectorAll("#view section.foldable"), function (s) { foldSet(s, all.getAttribute("data-foldall") === "close"); }); return; }
+  var head = e.target.closest && e.target.closest("section.foldable > .sechead");
+  if (!head || (e.target.closest("a") && !e.target.closest("a").hasAttribute("data-foldall"))) return;
+  foldSet(head.parentNode, !head.parentNode.classList.contains("fold"));
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  var head = e.target.closest && e.target.closest("section.foldable > .sechead");
+  if (head) { e.preventDefault(); foldSet(head.parentNode, !head.parentNode.classList.contains("fold")); }
+});

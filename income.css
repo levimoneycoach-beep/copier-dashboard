@@ -132,3 +132,11 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .ctxchip{font-size:11.5px;background:#eef3e8;color:#3d6a1e;padding:3px 8px;border-radius:10px;white-space:nowrap}
 .ctxnote{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 @media (max-width:860px){.ctxinv .ddhead{flex-wrap:wrap}.ctxchips{justify-content:flex-start}.ctxinv .ddcards{grid-template-columns:repeat(3,1fr)}.ctxinv .ddcards>div{border-bottom:0;border-right:1px solid var(--line);padding:10px 8px}.ctxinv .ddcards>div:last-child{border-right:0}.ctxinv .ddcards b{font-size:17px}.ctxinv .ddcards span{font-size:10.5px}.ctxinv .ddcards em{font-size:11.5px}}
+.sec.foldable>.sechead{cursor:pointer;user-select:none}
+.sec.foldable>.sechead h2::before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 10px 3px 2px;transition:transform .15s}
+.sec.foldable.fold>.sechead h2::before{transform:rotate(-45deg);margin-bottom:1px}
+.sec.foldable.fold>:not(.sechead){display:none}
+.sec.foldable.fold>.sechead p{display:none}
+.sec.foldable.fold::after{content:attr(data-sum);display:block;color:var(--muted);font-size:13px;margin:-4px 0 0 19px}
+.sec.foldable.fold{padding-bottom:14px}
+.foldall{font-size:13px;margin:-4px 0 0}.foldall a{color:#3d7a17}
