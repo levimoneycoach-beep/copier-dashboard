@@ -194,3 +194,6 @@ body.gate .app{display:block}body.gate main{max-width:none;margin:0;padding:0}
 .gpfeat li:last-child{border-bottom:0}
 .gpfeat li:before{content:"\2713";position:absolute;left:0;top:7px;width:22px;height:22px;border-radius:50%;background:#e7f3ec;color:#1f7a45;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 @media (max-width:860px){body.gate .gatewrap{padding-bottom:90px}}
+
+.gpcta{display:none;text-align:center;margin:20px 0 0}
+@media (max-width:860px){.gpcta{display:block}.gpcard{margin:0 7px}}
