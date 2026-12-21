@@ -199,13 +199,13 @@ function ddCard(n, months) {
   var spans = back.map(function (e) { return e.rec - e.tr; }), lo = Math.min.apply(null, spans), hiS = Math.max.apply(null, spans);
   var since = ddMonth(new Date(months[0][0]));
   var story = esc(n) + "'s results fell <b>" + (big.dd * 100).toFixed(1) + "%</b> from a high in " + lab(big.pk) + " to a low in " + lab(big.tr) +
-    (big.rec !== null ? ", and were back at that high " + ddMonths(big.rec - big.tr) + " later, in " + lab(big.rec) + "." : ". They haven't got back to that high yet, " + ddMonths(v.length - 1 - big.tr) + " after the low.");
+    (big.rec !== null ? ", and were back at that high " + ddMonths(big.rec - big.tr) + " later, in " + lab(big.rec) + "." : (v.length - 1 === big.tr ? ". This month is the lowest point so far." : ". They haven't got back to that high yet, " + ddMonths(v.length - 1 - big.tr) + " after the low."));
   var record = tens.length < 2 ? "" : tens.length ? "Drops of 10% or more since " + since + ": " + tens.length + ". " +
     (!back.length ? (tens.length === 1 ? "It hasn't" : "None has") + " got back to the high yet" : back.length === tens.length ? (tens.length === 1 ? "It" : (tens.length === 2 ? "Both" : "All " + tens.length)) + " got back to the high" : back.length + " of them got back to the high") +
     (back.length ? (lo === hiS ? ", in " + ddMonths(lo) : ", in " + lo + " to " + ddMonths(hiS)) + " from the low" : "") + "." : "No drop of 10% or more since " + since + ".";
   return '<div class="ddinv">' + head +
     '<div class="ddcards"><div><span>Biggest drop</span><b class="down">-' + (big.dd * 100).toFixed(1) + "%</b><em>" + lab(big.pk) + " to " + lab(big.tr) + "</em></div>" +
-    "<div><span>Back to the high</span><b>" + (big.rec !== null ? ddMonths(big.rec - big.tr) : "Not yet") + "</b><em>" + (big.rec !== null ? "after the low, in " + lab(big.rec) : ddMonths(v.length - 1 - big.tr) + " since the low") + "</em></div>" +
+    "<div><span>Back to the high</span><b>" + (big.rec !== null ? ddMonths(big.rec - big.tr) : "Not yet") + "</b><em>" + (big.rec !== null ? "after the low, in " + lab(big.rec) : (v.length - 1 === big.tr ? "the low is this month" : ddMonths(v.length - 1 - big.tr) + " since the low")) + "</em></div>" +
     "<div><span>Today</span><b>" + (below < 0.005 ? "At the high" : "-" + (below * 100).toFixed(1) + "%") + "</b><em>" + (below < 0.005 ? "of their record" : "below their highest point") + "</em></div></div>" +
     '<p class="ddstory">' + story + " " + record + "</p>" +
     '<div class="ddplot">' + ddSvg(v, big, lab) + '</div><div class="ddaxis"><span>' + since + "</span><span>Now</span></div></div>";
