@@ -186,13 +186,14 @@ function ddTag(x, y, text, cls) {
 }
 /* One investor: months is [[Date, gain %], ...] oldest first. */
 function ddCard(n, months) {
+  months = months.slice(-60); // past 5 years, so an account's very first months don't stand in for how it trades now
   var c = copyOf(n) || [], v = [100], i;
   for (i = 0; i < months.length; i++) v.push(v[v.length - 1] * (1 + months[i][1] / 100));
-  var lab = function (k) { var t = new Date(months[0][0]); t.setUTCMonth(t.getUTCMonth() + k - 1); return k === 0 ? "start" : ddMonth(t); };
+  var lab = function (k) { return ddMonth(new Date(months[Math.max(0, k - 1)][0])); };
   var eps = ddEpisodes(v), big = null;
   eps.forEach(function (e) { if (!big || e.dd > big.dd) big = e; });
   var head = '<div class="ddhead">' + person(n) + '<span class="ddmoney">Your copy position ' + money(c[2] || 0, 0) + "</span></div>";
-  if (!big || big.dd < 0.005) return '<div class="ddinv">' + head + '<p class="ddstory">No month-end drop in ' + esc(n) + "'s record on eToro.</p></div>";
+  if (!big || big.dd < 0.005) return '<div class="ddinv">' + head + '<p class="ddstory">No month-end drop in ' + esc(n) + "'s eToro record for the past 5 years.</p></div>";
   var hi = Math.max.apply(null, v), now = v[v.length - 1], below = (hi - now) / hi;
   var tens = eps.filter(function (e) { return e.dd >= 0.1 && e.pk > 0; }), back = tens.filter(function (e) { return e.rec !== null; });
   var spans = back.map(function (e) { return e.rec - e.tr; }), lo = Math.min.apply(null, spans), hiS = Math.max.apply(null, spans);
@@ -210,10 +211,10 @@ function ddCard(n, months) {
     '<div class="ddplot">' + ddSvg(v, big, lab) + '</div><div class="ddaxis"><span>' + since + "</span><span>Now</span></div></div>";
 }
 function ddWrap(cards, rest) {
-  return '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Each investor\'s eToro record</p></div>' +
+  return '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Past 5 years, from eToro</p></div>' +
     '<p class="ddexplain">Every investor has falls. For each investor you copy: their <b>biggest drop</b>, the largest fall from a high point to the lowest point after it, and how long it took to get <b>back to the high</b>.</p>' +
     cards + (rest ? '<details class="ddmore"><summary>Show the other investors</summary>' + rest + "</details>" : "") +
-    '<p class="rbnote">From each investor\'s monthly returns on eToro, so a fall and a rise inside the same month don\'t show. These are their results, not your copy position\'s. What happened before doesn\'t say what happens next. Facts, not advice.</p>';
+    '<p class="rbnote">From each investor\'s monthly returns on eToro over the past 5 years (or since they started, if later), so a fall and a rise inside the same month don\'t show. These are their results, not your copy position\'s. What happened before doesn\'t say what happens next. Facts, not advice.</p>';
 }
 /* Sample mode: a made-up monthly record for each fictional investor. */
 function ddSample(n) {
