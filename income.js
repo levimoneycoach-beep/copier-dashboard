@@ -116,10 +116,11 @@ function cdAuthBar() {
       var acc = pick === "real" || pick === "demo" ? pick : auto === "real" || auto === "demo" ? auto : "auto";
       var key = "cd_pf_" + acc, cached = null;
       try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch (e) {}
-      var save = function (d) { try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); if (acc === "auto" && d && d.ACCOUNT) sessionStorage.setItem("cd_auto", d.ACCOUNT); } catch (e) {} return d; };
+      var save = function (d) { CD.asOf = Date.now(); try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); if (acc === "auto" && d && d.ACCOUNT) sessionStorage.setItem("cd_auto", d.ACCOUNT); } catch (e) {} return d; };
       // Pages open at once from what this tab already loaded (up to 15 minutes old) and refresh it quietly for the next page.
       if (cached && cached.d && Date.now() - cached.t < 15 * 60e3) {
         if (Date.now() - cached.t > 60e3) baseJson("/api/portfolio?account=" + acc).then(save, function () {});
+        CD.asOf = cached.t;
         return Promise.resolve(got(cached.d));
       }
       return baseJson("/api/portfolio?account=" + acc).then(save).then(got, function (err) {

@@ -290,7 +290,7 @@ function renderInvestor(n) {
 }
 
 function renderChanges() {
-  var out = '<h1>Latest moves</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>', day = null, grp = [];
+  var out = '<h1>Latest moves</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>' + movesAsOf(), day = null, grp = [];
   FEED.concat([[null]]).forEach(function (f) {
     if (f[0] === null || f[6] !== day) { if (grp.length) out += '<p class="day">' + esc(day) + "</p>" + feedList(grp); grp = []; day = f[6]; }
     if (f[0] !== null) grp.push(f);
@@ -298,13 +298,22 @@ function renderChanges() {
   return '<section class="sec">' + out + "</section>";
 }
 
+/* When the data was last read from eToro, and how long since the newest trade, so a quiet feed reads as quiet, not stale. */
+function movesAsOf() {
+  if (CD.source !== "etoro" || !CD.asOf) return "";
+  var t = new Date(CD.asOf), hm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+  var last = 0; FEED.forEach(function (f) { if (f[7] > last) last = f[7]; });
+  var quiet = last && Date.now() - last > 864e5 ? (function () { var d = new Date(last); return " No new trades by your investors since " + d.getDate() + " " + MON[d.getMonth()] + "."; })() : "";
+  return '<p class="asof">Checked with eToro at ' + hm + "." + quiet + ' Tap <b>↻</b> at the top to check again.</p>';
+}
+
 function renderPros() {
   var out = '<h1>Your Pro Investors</h1><p class="lede">The investors you copy, with the same facts for each one. Click one to see your copy position, what it holds and how far it is from your copy stop-loss.</p>' +
     '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Risk score</th><th>Copiers</th><th class="hide-sm">Return this year</th><th></th></tr></thead><tbody>';
   COPIES.forEach(function (c) {
     var n = c[0], i = INV[n], href = ilink(n);
-    out += '<tr class="link" data-href="' + href + '"><td>' + person(n, '<span class="nm">' + esc(i.style) + "</span>") + '</td><td class="hide-sm">' + num(i.risk) + "</td><td>" + num(i.copiers) +
-      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : i.chg ? (i.chg > 0 ? "+" : "") + num(i.chg) + " since 1 Jan" : "No change since 1 Jan") + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
+    out += '<tr class="link" data-href="' + href + '"><td>' + person(n, '<span class="nm">' + esc(i.style) + "</span>") + '</td><td class="hide-sm">' + num(i.risk) + "</td><td class=\"copiers\">" + num(i.copiers) +
+      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : (i.chg ? (i.chg > 0 ? "+" : "") + num(i.chg) : "No change") + '<span class="hide-sm"> since 1 Jan</span><span class="sm-only"> YTD</span>') + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
   });
   return '<section class="sec">' + out + "</tbody></table></section>";
 }
