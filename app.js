@@ -2,7 +2,7 @@
 
 /* Numbers follow the chosen language: $1,234.56 in English, 1.234,56 $ in Spanish and Italian, 1 234,56 $ in French. */
 var CD_LOC = { en: "en-GB", es: "es-ES", fr: "fr-FR", it: "it-IT" }[typeof CD_LANG === "string" ? CD_LANG : "en"] || "en-GB";
-function cdN(v, d) { return Number(v).toLocaleString(CD_LOC, { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function cdN(v, d) { return Number(v).toLocaleString(CD_LOC, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" }); }
 function money(v, d) {
   if (v === null || v === undefined || isNaN(v)) return "n/a";
   d = d === undefined ? 2 : d;

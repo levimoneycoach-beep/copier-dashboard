@@ -50,3 +50,5 @@ QA
 - Sign-in screen checked on desktop (1366px) and phone (500px) in English, Spanish and French; Italian uses the same layout. A second sign-in button shows under the preview on phones.
 - Spanish checked signed in on Home and Copy insights (phone). Menus, headings, labels, notes, FAQ, dates, months and weekdays are translated in Spanish, French and Italian.
 - Known gaps: a few short phrases built from many pieces can still read slightly unnatural, and numbers keep the US format ($1,234.56).
+
+- Dec 21 later: numbers follow each language (1.234,56 $ / 1 234,56 $); sign-out now only by POST from the site itself (checked: a plain link just goes home); smoother phrases (minutes ago, Italian dall'8). Shared rate limit not added: it needs a shared store or a paid Vercel Firewall rule.
