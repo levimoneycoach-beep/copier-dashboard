@@ -200,7 +200,7 @@ function ddCard(n, months) {
   var since = ddMonth(new Date(months[0][0]));
   var story = esc(n) + "'s results fell <b>" + (big.dd * 100).toFixed(1) + "%</b> from a high in " + lab(big.pk) + " to a low in " + lab(big.tr) +
     (big.rec !== null ? ", and were back at that high " + ddMonths(big.rec - big.tr) + " later, in " + lab(big.rec) + "." : ". They haven't got back to that high yet, " + ddMonths(v.length - 1 - big.tr) + " after the low.");
-  var record = tens.length ? "Drops of 10% or more since " + since + ": " + tens.length + ". " +
+  var record = tens.length < 2 ? "" : tens.length ? "Drops of 10% or more since " + since + ": " + tens.length + ". " +
     (!back.length ? (tens.length === 1 ? "It hasn't" : "None has") + " got back to the high yet" : back.length === tens.length ? (tens.length === 1 ? "It" : (tens.length === 2 ? "Both" : "All " + tens.length)) + " got back to the high" : back.length + " of them got back to the high") +
     (back.length ? (lo === hiS ? ", in " + ddMonths(lo) : ", in " + lo + " to " + ddMonths(hiS)) + " from the low" : "") + "." : "No drop of 10% or more since " + since + ".";
   return '<div class="ddinv">' + head +
