@@ -162,7 +162,15 @@ function ddSvg(v, m) {
     '<path d="' + line + '" class="ddline" vector-effect="non-scaling-stroke"/></svg>' +
     '<span class="dddot hi" style="left:' + (m.pk / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.peak) / H * 100).toFixed(2) + '%"></span>' +
     '<span class="dddot lo" style="left:' + (m.tr / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(m.low) / H * 100).toFixed(2) + '%"></span>' +
-    (m.rec !== null ? '<span class="dddot back" style="left:' + (m.rec / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(v[m.rec]) / H * 100).toFixed(2) + '%"></span>' : "");
+    (m.rec !== null ? '<span class="dddot back" style="left:' + (m.rec / (v.length - 1) * 100).toFixed(2) + "%;top:" + (Y(v[m.rec]) / H * 100).toFixed(2) + '%"></span>' : "") +
+    ddTag(m.pk / (v.length - 1), Y(m.peak) / H, "High " + money(m.peak, 0) + ", " + ddDate(m.pk), "hi") +
+    ddTag(m.tr / (v.length - 1), Y(m.low) / H, "Low " + money(m.low, 0) + ", " + ddDate(m.tr), "lo");
+}
+/* A label beside a dot, kept inside the box. */
+function ddTag(x, y, text, cls) {
+  var h = x > 0.6 ? "right:" + ((1 - x) * 100 + 1.2).toFixed(2) + "%" : "left:" + (x * 100 + 1.2).toFixed(2) + "%";
+  var t = y > 0.75 ? "bottom:" + ((1 - y) * 100 + 2).toFixed(2) + "%" : "top:" + (y * 100 + (cls === "hi" ? 3 : -2)).toFixed(2) + "%";
+  return '<span class="ddtag ' + cls + '" style="' + h + ";" + t + '">' + text + "</span>";
 }
 function ddSection(whole, per) {
   var m = maxDrawdown(whole);
@@ -175,7 +183,7 @@ function ddSection(whole, per) {
     "<div><span>Today vs the year's high</span><b>" + (m.fromHigh < 0.001 ? "At the high" : "-" + (m.fromHigh * 100).toFixed(1) + "%") + "</b><em>high of " + money(m.hi, 0) + "</em></div></div>" +
     '<p class="ddstory">Your copy positions were worth <b>' + money(m.peak, 0) + "</b> on " + ddDate(m.pk) + ", fell to <b>" + money(m.low, 0) + "</b> by " + ddDate(m.tr) +
     (m.rec !== null ? ", and were back at " + money(m.peak, 0) + " on " + ddDate(m.rec) + "." : ", and haven't got back to " + money(m.peak, 0) + " yet.") + "</p>" +
-    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddkey"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
+    '<div class="ddplot">' + ddSvg(whole, m) + '</div><div class="ddaxis"><span>' + ddDate(0) + "</span><span>Today</span></div><div class=\"ddkey\"><span class="hi"><i></i>High</span><span class="lo"><i></i>Low</span>' + (m.rec !== null ? '<span class="back"><i></i>Back to the high</span>' : "") + '<span class="band"><i></i>Drop and recovery</span></div>';
   if (per.length) out += '<table class="hold ddtable"><thead><tr><th>Copy position</th><th>Biggest drop</th><th>Time to recover</th><th class="hide-sm">Today vs high</th></tr></thead><tbody>' +
     per.map(function (p) {
       var x = maxDrawdown(p.v);

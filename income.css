@@ -111,3 +111,7 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .ddkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .ddkey .hi i{background:var(--brand)}.ddkey .lo i{background:var(--down)}.ddkey .back i{background:#2f6fde}.ddkey .band i{border-radius:2px;background:rgba(184,58,46,.25)}
 @media (max-width:860px){.ddcards{grid-template-columns:1fr}.ddcards>div{border-right:0;border-bottom:1px solid var(--line)}.ddcards>div:last-child{border-bottom:0}.ddcards b{font-size:22px}.ddplot{height:160px}}
+.ddtag{position:absolute;font-size:12px;font-weight:600;background:rgba(255,255,255,.92);padding:2px 6px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.ddtag.hi{color:var(--brand)}.ddtag.lo{color:var(--down)}
+.ddaxis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-2px 0 8px}
+@media (max-width:860px){.ddtag{font-size:11px}}
