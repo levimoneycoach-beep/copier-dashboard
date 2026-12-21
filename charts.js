@@ -195,7 +195,7 @@ function ddCard(n, months) {
   var head = '<div class="ddhead">' + person(n) + '<span class="ddmoney">Your copy position ' + money(c[2] || 0, 0) + "</span></div>";
   if (!big || big.dd < 0.005) return '<div class="ddinv">' + head + '<p class="ddstory">No month-end drop in ' + esc(n) + "'s eToro record for the past 5 years.</p></div>";
   var hi = Math.max.apply(null, v), now = v[v.length - 1], below = (hi - now) / hi;
-  var tens = eps.filter(function (e) { return e.dd >= 0.1 && e.pk > 0; }), back = tens.filter(function (e) { return e.rec !== null; });
+  var tens = eps.filter(function (e) { return e.dd >= 0.1; }), back = tens.filter(function (e) { return e.rec !== null; });
   var spans = back.map(function (e) { return e.rec - e.tr; }), lo = Math.min.apply(null, spans), hiS = Math.max.apply(null, spans);
   var since = ddMonth(new Date(months[0][0]));
   var story = esc(n) + "'s results fell <b>" + (big.dd * 100).toFixed(1) + "%</b> from a high in " + lab(big.pk) + " to a low in " + lab(big.tr) +
