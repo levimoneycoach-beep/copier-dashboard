@@ -197,3 +197,5 @@ body.gate .app{display:block}body.gate main{max-width:none;margin:0;padding:0}
 
 .gpcta{display:none;text-align:center;margin:20px 0 0}
 @media (max-width:860px){.gpcta{display:block}.gpcard{margin:0 7px}}
+body.gate .app{background:none!important}
+@media (min-width:861px){.gatebox h1{font-size:34px}.gatebox .lede{font-size:15.5px}}
