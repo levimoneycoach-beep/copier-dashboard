@@ -25,11 +25,20 @@
     document.body.classList.add("gate");
     document.title = "Sign in · Copy Dashboard";
     var failed = /[?&]signin=failed/.test(location.search);
-    document.getElementById("view").innerHTML = '<section class="gatebox"><img src="/icon-180.png" alt="" width="72" height="72"><h1>Copy Dashboard</h1>' +
+    document.getElementById("view").innerHTML = '<div class="gatewrap"><section class="gatebox"><img src="/icon-180.png" alt="" width="72" height="72"><h1>Copy Dashboard</h1>' +
       '<p class="lede">' + cdT("gate.lede") + "</p>" + (failed ? '<p class="gateerr">' + cdT("gate.failed") + "</p>" : "") +
       '<p><a class="gatebtn" href="/api/auth/login">' + cdT("gate.btn") + "</a></p>" +
-      '<p class="gatefine">' + cdT("gate.fine") + "</p></section>";
+      '<p class="gatefine">' + cdT("gate.fine") + "</p></section>" + gatePreview() + "</div>";
     if (typeof cdTrackOnce === "function") cdTrackOnce("Sign-in screen shown");
+  }
+  // A preview of what signing in gives, with made-up figures only.
+  function gatePreview() {
+    var row = function (n, v, p) { return '<li><span class="gpav">' + n.charAt(0) + "</span><b>" + n + "</b><span>" + v + '</span><span class="up">' + p + "</span></li>"; };
+    return '<aside class="gateprev"><h2>' + cdT("gate.why") + '</h2><div class="gpcard"><p class="gpex">' + cdT("gate.ex") + "</p>" +
+      '<p class="gptot"><span>' + cdT("gate.total") + "</span><b>$20,586.60</b><span class=\"up\">+$2,586.60 (+14.4%)</span></p>" +
+      "<h3>" + cdT("gate.yours") + '</h3><ul class="gplist">' + row("QuietCompounder", "$9,310.40", "+16.4%") + row("NorthRidgeCap", "$6,906.00", "+15.1%") + row("AtlasYield", "$4,370.20", "+9.3%") + "</ul>" +
+      '<p class="gpmove"><b>AtlasYield</b> ' + cdT("gate.move") + ' NVDA <span class="muted">· ' + cdT("gate.ago") + "</span></p></div>" +
+      '<ul class="gpfeat">' + ["f1", "f2", "f3", "f4", "f5"].map(function (k) { return "<li>" + cdT("gate." + k) + "</li>"; }).join("") + "</ul></aside>";
   }
   function start() {
   // Terms first: no account data is read until they are accepted in this browser.

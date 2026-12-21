@@ -154,7 +154,7 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 /* Sign-in screen: the only thing shown until someone signs in with eToro */
 body.gate .topbar,body.gate .side,body.gate .tabbar,body.gate footer,body.gate .sample,body.gate .authbar,body.gate .kindbar{display:none!important}
 body.gate .app{display:block}body.gate main{max-width:none;margin:0;padding:0}
-.gatebox{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.gatebox{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
 .gatebox img{border-radius:16px;margin-bottom:12px}.gatebox h1{margin:0 0 8px}
 .gatebox .lede{max-width:420px;margin:0 auto 18px}
 .gatebtn{display:inline-block;background:var(--brand);color:#fff;padding:14px 28px;font-weight:700;font-size:17px;text-decoration:none;border-radius:8px}
@@ -168,3 +168,17 @@ body.gate .app{display:block}body.gate main{max-width:none;margin:0;padding:0}
 .langlist button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink);text-align:left}
 .langlist button:hover,.langlist button[aria-current]{background:#f3f3ef}
 @media (max-width:860px){body:not(.gate) .langsw{bottom:calc(72px + env(safe-area-inset-bottom));left:10px}.langbtn{padding:5px 8px}}
+
+.gatewrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:48px;padding:24px;box-sizing:border-box;max-width:1100px;margin:0 auto}
+.gatewrap .gatebox{flex:1;padding:0}
+.gateprev{flex:1;max-width:440px}.gateprev h2{margin:0 0 10px;font-size:18px}
+.gpcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.07)}
+.gpex{margin:0 0 8px;font-size:11.5px;color:#8a5a00;background:#fff4d6;display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600}
+.gptot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px}.gptot span:first-child{width:100%;color:var(--muted);font-size:12.5px}.gptot b{font-size:24px}
+.gpcard h3{font-size:13px;margin:6px 0;color:var(--muted);font-weight:600}
+.gplist{list-style:none;margin:0;padding:0}.gplist li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.gplist li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.gplist .up,.gptot .up{color:#1f7a45;font-weight:600}
+.gpav{width:26px;height:26px;border-radius:50%;background:#e7efe9;color:#1f7a45;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}
+.gpmove{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13.5px}
+.gpfeat{margin:14px 0 0;padding-left:20px;font-size:14px;line-height:1.7}
+@media (max-width:860px){.gatewrap{flex-direction:column;justify-content:flex-start;gap:28px;padding-top:40px}.gateprev{max-width:none;width:100%}}
