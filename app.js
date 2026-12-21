@@ -178,15 +178,15 @@ function insightFacts(H, tot) {
   var top5 = H.slice(0, 5).reduce(function (s, x) { return s + x.val; }, 0), p5 = share(top5);
   spread.push(tile(p5 + "%", "In your 5 biggest holdings", H.slice(0, 5).map(function (x) { return esc(x.t); }).join(", "), { bar: p5 }));
   var multi = H.filter(function (x) { return x.inv.length > 1; });
-  if (multi.length) { var pm = share(multi.reduce(function (s, x) { return s + x.val; }, 0)); spread.push(tile(pm + "%", "In instruments 2+ of your investors hold", multi.length + " of " + H.length + " instruments", { bar: pm })); }
+  if (multi.length) { var pm = share(multi.reduce(function (s, x) { return s + x.val; }, 0)); spread.push(tile(pm + "%", "Held by 2+ of your investors", multi.length + " of " + H.length + " instruments", { bar: pm })); }
   var val = 0, cash = 0; COPIES.forEach(function (c) { val += c[2] || 0; if (c[8] !== null && c[8] !== undefined) cash += (c[2] || 0) - (c[8] || 0) - (c[9] || 0); });
   var big = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); })[0];
   if (big && val) { var pb = Math.round((big[2] || 0) / val * 100); spread.push(tile(pb + "%", "In your largest copy position", esc(big[0]), { bar: pb })); }
   if (val && cash > 0) { var pcash = Math.round(cash / val * 100); spread.push(tile(pcash + "%", "Cash not yet invested", money(cash, 0), { bar: pcash })); }
   var byPl = H.slice().sort(function (a, b) { return b.pl - a.pl; });
   var whole = function (v) { return (v > 0 ? "+" : "-") + money(Math.abs(v), 0); };
-  if (byPl[0] && byPl[0].pl > 0) moves.push(tile(whole(byPl[0].pl), "Biggest gain", esc(byPl[0].t) + " · " + esc(shortName(INS[byPl[0].t].n)), { tone: "up" }));
-  var low = byPl[byPl.length - 1]; if (low && low.pl < 0) moves.push(tile(whole(low.pl), "Biggest loss", esc(low.t) + " · " + esc(shortName(INS[low.t].n)), { tone: "down" }));
+  if (byPl[0] && byPl[0].pl > 0) moves.push(tile(whole(byPl[0].pl), "Biggest gain", esc(byPl[0].t) + " · " + esc(shortName(INS[byPl[0].t].n).replace(/[,.\s]+$/, "")), { tone: "up" }));
+  var low = byPl[byPl.length - 1]; if (low && low.pl < 0) moves.push(tile(whole(low.pl), "Biggest loss", esc(low.t) + " · " + esc(shortName(INS[low.t].n).replace(/[,.\s]+$/, "")), { tone: "down" }));
   var inProfit = POS.filter(function (r) { return INS[r[0]] && (r[8] === false ? -1 : 1) * (INS[r[0]].p - r[4]) > 0; }).length;
   if (POS.length) moves.push(tile(Math.round(inProfit / POS.length * 100) + "%", "Open positions in profit", inProfit + " of " + POS.length, { bar: inProfit / POS.length * 100 }));
   var lev = POS.filter(function (r) { return (r[7] || 1) > 1; }).length, shorts = POS.filter(function (r) { return r[8] === false; }).length;
