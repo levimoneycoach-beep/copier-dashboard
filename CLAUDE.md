@@ -9,7 +9,7 @@ Decisions and history are in the Notion page "Copy Dashboard: the brain". Read i
 
 ## How it's built
 - Plain HTML, CSS and JavaScript, plus Vercel functions in `api/`. No build step and no packages. Keep it that way.
-- Vercel's Hobby plan allows 12 functions, and `api/` is close to that. Add to an existing route instead of making a new one. Files starting with `_` don't count.
+- Vercel's Hobby plan allows 12 functions, and `api/` already has all 12. Add to an existing route instead of making a new one. Files starting with `_` don't count.
 - When a `.js` or `.css` file changes, raise its `?v=` number in `index.html`, or people keep seeing the old one.
 - **`main` goes live on every push.** Work on a branch, and merge only when Levi says so.
 
