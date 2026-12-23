@@ -1,0 +1,7 @@
+# Notes for people and Claude. Not part of the website, so they aren't published with it.
+.claude
+docs
+CLAUDE.md
+README.md
+SECURITY-QA.md
+.env.example
