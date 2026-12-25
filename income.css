@@ -125,13 +125,11 @@ body:not(.is-sample) .sample,body:not(.is-sample) .side .note{display:none}
 .ddinv .ddplot{height:150px}
 .ddmore summary{cursor:pointer;font-weight:600;color:#3d7a17;padding:12px 0;border-top:1px solid var(--line)}
 @media (max-width:860px){.ddinv .ddcards{grid-template-columns:repeat(3,1fr)}.ddinv .ddcards>div{border-bottom:0;border-right:1px solid var(--line);padding:10px 8px}.ddinv .ddcards>div:last-child{border-right:0}.ddinv .ddcards b{font-size:17px}.ddinv .ddcards span{font-size:10.5px}.ddinv .ddcards em{font-size:11.5px}.ddinv .ddplot{height:120px}}
-.ctxmkt{margin:0 0 6px;padding:10px 12px;background:#f3f6ef;border-left:3px solid var(--brand)}
+.ctxmkt{margin:0 0 12px;padding:10px 12px;background:var(--head)}
 .ctxmkt b.up,.ctxinv b.up{color:var(--up)}.ctxmkt b.down,.ctxinv b.down{color:var(--down)}
 .ctxinv{border-top:1px solid var(--line);padding:14px 0 4px}
-.ctxchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.ctxchip{font-size:11.5px;background:#eef3e8;color:#3d6a1e;padding:3px 8px;border-radius:10px;white-space:nowrap}
-.ctxnote{font-size:12.5px;color:var(--muted);margin:6px 0 0}
-@media (max-width:860px){.ctxinv .ddhead{flex-wrap:wrap}.ctxchips{justify-content:flex-start}.ctxinv .ddcards{grid-template-columns:repeat(3,1fr)}.ctxinv .ddcards>div{border-bottom:0;border-right:1px solid var(--line);padding:10px 8px}.ctxinv .ddcards>div:last-child{border-right:0}.ctxinv .ddcards b{font-size:17px}.ctxinv .ddcards span{font-size:10.5px}.ctxinv .ddcards em{font-size:11.5px}}
+.ctxchips{font-size:12.5px;color:var(--muted);text-align:right}
+@media (max-width:860px){.ctxinv .ddhead{flex-wrap:wrap}.ctxchips{text-align:left;width:100%}.ctxinv .ddcards{grid-template-columns:repeat(3,1fr)}.ctxinv .ddcards>div{border-bottom:0;border-right:1px solid var(--line);padding:10px 8px}.ctxinv .ddcards>div:last-child{border-right:0}.ctxinv .ddcards b{font-size:17px}.ctxinv .ddcards span{font-size:10.5px}.ctxinv .ddcards em{font-size:11.5px}}
 .sec.foldable>.sechead{cursor:pointer;user-select:none}
 .sec.foldable>.sechead h2::before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 10px 3px 2px;transition:transform .15s}
 .sec.foldable.fold>.sechead h2::before{transform:rotate(-45deg);margin-bottom:1px}
@@ -202,3 +200,26 @@ body.gate .app{background:none!important}
 
 /* Until we know whether someone is signed in, show no menus */
 body.booting .topbar,body.booting .side,body.booting .tabbar,body.booting footer,body.booting .sample{visibility:hidden}
+
+.safety .sgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.safety .sgrid{grid-template-columns:1fr 1fr}}
+h1+table,h1+.filters,h1+.editnote,h1+.skrow{margin-top:20px}
+.copiers .pct{margin-left:8px}
+.spread .sptitle{padding:0}
+.ddmore+.rbnote{margin-top:12px}
+.csvbtn{flex:none;white-space:nowrap}.holdtools input{min-width:0}
+
+/* One loading skeleton for every page and section: same bars, same pulse, same size as what replaces them */
+.sk{display:inline-block;height:.8em;max-width:100%;background:#e6e6e0;vertical-align:middle;animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.chplot.sk,.ddplot.sk{display:block;border:0;cursor:default;background:#efefea}
+.chplot.sk{height:220px}.ddinv .ddplot.sk{height:150px}
+.chtabs.off button{color:transparent;cursor:default}
+.authbar.hold .signout{visibility:hidden}
+#view>[aria-busy]{min-height:100vh}
+.skrow{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--line)}
+.skrow>div{flex:1;min-width:0}.skrow>div .sk{display:block;margin:5px 0}
+@media (max-width:860px){.chplot.sk{height:180px}.ddinv .ddplot.sk{height:120px}.skrow{padding:12px 0}.tabbar a.on{background:none}.ctxinv .ddcards span{min-height:4.4em}.ctxmkt{min-height:62px}}
+/* The scrollbar's space is always kept, so pages don't jump sideways when they fill */
+html{scrollbar-gutter:stable}

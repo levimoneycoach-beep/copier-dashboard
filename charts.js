@@ -72,10 +72,15 @@ function initCharts() {
 function chartNote(title, text) {
   return '<section class="sec chartsec"><div class="sechead"><h2>' + title + '</h2></div><div class="chart chnote"><p>' + text + "</p></div></section>";
 }
+/* While a chart's prices load: the same box, same height, so nothing below it moves when the line arrives. */
+function chSkel(title, sub, note) {
+  return '<section class="sec chartsec" aria-busy="true"><div class="sechead"><h2>' + title + "</h2><p>" + (sub || "&nbsp;") + '</p></div><div class="chart"><div class="chtop"><div class="chsum"><span>' + (note || sk("150px")) + '</span></div><div class="chtabs off">' +
+    RANGES.slice(2).map(function (t) { return '<button type="button" disabled>' + t[0] + "</button>"; }).join("") + '</div></div><div class="chplot sk"></div><div class="chx"><span>&nbsp;</span></div><div class="chkey"></div></div></section>';
+}
 /* Real mode: rebuild past values from eToro's daily prices for the positions held now.
    Value on a day = cash in the copy positions today + each position valued at that day's close
    (amount x (1 + direction x leverage x (close / open rate - 1))), or its amount before the day it opened. */
-var RB_NOTE = "Rebuilt from eToro's daily prices for the positions you hold now, counted from the day each was opened (before that, its amount counts as cash). It leaves out positions that have since closed, money added to or taken out of a copy position, and currency moves, so treat it as an estimate. The last point is today's value.";
+var RB_NOTE = "An estimate, from eToro's daily prices for the positions you hold now. Closed positions and money added or taken out are not in it.";
 function phKey(id) { return "cd_ph_" + new Date().toISOString().slice(0, 10) + "_" + id; }
 function phGet(id) { try { var v = localStorage.getItem(phKey(id)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function phPut(id, rows) { try { localStorage.setItem(phKey(id), JSON.stringify(rows)); } catch (e) {} }
@@ -125,11 +130,11 @@ function rbSeries(user) {
 }
 function rebuildChart(hero, id, title, user, refs) {
   if (!COPIES.length || !POS.length) return; // nothing to draw for an account with no copy positions
-  var ids = rbIds(user);
-  hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chartNote(title, "Rebuilding past values from eToro's price history…") + "</div>");
+  var ids = rbIds(user), note = '<p class="rbnote">' + RB_NOTE + "</p>";
+  hero.insertAdjacentHTML("afterend", '<div id="rb-' + id + '">' + chSkel(title, "Rebuilt from eToro prices", "Loading prices") + note + "</div>");
   var wrap = document.getElementById("rb-" + id);
-  rbLoad(ids, function (n, tot) { wrap.innerHTML = chartNote(title, "Rebuilding past values from eToro's price history: " + n + " of " + tot + " instruments so far…"); }, function () {
-    wrap.innerHTML = chart(id, title, rbSeries(user), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") + '<p class="rbnote">' + RB_NOTE + "</p>";
+  rbLoad(ids, function (n, tot) { var el = wrap.querySelector(".chsum span"); if (el) el.textContent = "Loading prices: " + n + "/" + tot; }, function () {
+    wrap.innerHTML = chart(id, title, rbSeries(user), refs).replace("<p>Sample data</p>", "<p>Rebuilt from eToro prices</p>") + note;
     initCharts();
   });
 }
@@ -214,9 +219,9 @@ function ddCard(n, months) {
 }
 function ddWrap(cards, rest) {
   return '<div class="sechead"><h2>Biggest drop and recovery</h2><p>Past 5 years, from eToro</p></div>' +
-    '<p class="ddexplain">Every investor has falls. For each investor you copy: their <b>biggest drop</b>, the largest fall from a high point to the lowest point after it, and how long it took to get <b>back to the high</b>.</p>' +
+    '<p class="ddexplain">Every investor has falls. This is each one\'s largest, and how long it took to get back to the high.</p>' +
     cards + (rest ? '<details class="ddmore"><summary>Show the other investors</summary>' + rest + "</details>" : "") +
-    '<p class="rbnote">From each investor\'s monthly returns on eToro over the past 5 years (or since they started, if later), so a fall and a rise inside the same month don\'t show. These are their results, not your copy position\'s. What happened before doesn\'t say what happens next. Facts, not advice.</p>';
+    '<p class="rbnote">From each investor\'s monthly returns, not your copy position\'s. What happened before doesn\'t say what happens next.</p>';
 }
 /* Sample mode: a made-up monthly record for each fictional investor. */
 function ddSample(n) {
@@ -234,7 +239,10 @@ function fillDrawdown() {
     box.innerHTML = ddWrap(cards.slice(0, 3).join(""), cards.slice(3).join("")); if (typeof cdFold === "function") cdFold();
   };
   if (CD.source !== "etoro") { var g = {}; names.forEach(function (n) { g[n] = ddSample(n); }); return draw(g); }
-  box.innerHTML = '<div class="sechead"><h2>Biggest drop and recovery</h2></div><p class="secnote">Loading each investor\'s record from eToro…</p>';
+  box.innerHTML = ddWrap(names.slice(0, 3).map(function (n) {
+    var cell = function (l) { return "<div><span>" + l + "</span><b>" + sk("70px") + "</b><em>" + sk("110px") + "</em></div>"; };
+    return '<div class="ddinv"><div class="ddhead">' + person(n) + '</div><div class="ddcards">' + cell("Biggest drop") + cell("Back to the high") + cell("Today") + '</div><p class="ddstory">' + sk("90%") + '</p><div class="ddplot sk"></div><div class="ddaxis"><span>&nbsp;</span></div></div>';
+  }).join(""), "");
   cdJson("/api/gain?u=" + names.slice(0, 12).map(encodeURIComponent).join(",")).then(function (got) {
     var g = {};
     Object.keys(got || {}).forEach(function (n) { if (Array.isArray(got[n])) g[n] = got[n].filter(function (x) { return x && x[0] && typeof x[1] === "number"; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); });
@@ -266,10 +274,10 @@ function addCharts() {
     var u = 0, cost = 0; POS.forEach(function (r) { if (r[0] === t) { u += r[3]; cost += r[3] * r[4]; } });
     var refs = [{ v: cost / u, label: "Your average buy price", cls: "r-inv" }];
     if (real) {
-      hero.insertAdjacentHTML("afterend", chartNote(esc(t) + " price over time", "Loading prices from eToro…"));
+      hero.insertAdjacentHTML("afterend", chSkel(esc(t) + " price over time", "Prices from eToro", "Loading prices"));
       cdJson("/api/candles?instrumentId=" + encodeURIComponent(I.id)).then(function (s) {
         var box = hero.nextElementSibling; box.outerHTML = chart("ch-ins", esc(t) + " price over time", s, refs).replace("<p>Sample data</p>", "<p>Prices from eToro</p>"); initCharts();
-      }).catch(function () { hero.nextElementSibling.querySelector(".chnote p").textContent = "Prices could not be loaded from eToro just now."; });
+      }).catch(function () { var box = hero.nextElementSibling, pl = box.querySelector(".chplot"); box.querySelector(".chsum").innerHTML = ""; if (pl) { pl.classList.remove("sk"); pl.innerHTML = '<p class="secnote">Prices could not be loaded from eToro just now.</p>'; } });
       return;
     }
     html = chart("ch-ins", esc(t) + " price over time", series("p" + t, I.p * (0.72 + rng(t)() * 0.4), I.p, 0.09), refs);

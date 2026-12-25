@@ -7,8 +7,8 @@ a{color:inherit}
 .side{background:var(--side);border-right:1px solid var(--line);padding:32px 0;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
 .brand{padding:0 28px 36px;font-weight:700;font-size:20px;line-height:1.15;text-decoration:none;display:block}
 .brand span{display:block;color:var(--brand)}
-.nav a{display:block;padding:9px 28px;text-decoration:none;color:var(--muted);font-weight:500;font-size:14.5px;border-left:3px solid transparent}
-.nav a.on{color:var(--ink);font-weight:600;border-left-color:var(--brand)}
+.nav a{display:block;padding:9px 28px;text-decoration:none;color:var(--muted);font-weight:500;font-size:14.5px}
+.nav a.on{color:var(--ink);font-weight:600;background:#e8e9e2}
 .nav a:hover{color:var(--ink)}
 .side .note{margin-top:auto;padding:0 28px;color:var(--muted);font-size:12px}
 main{padding:48px 56px 40px;max-width:1240px;width:100%}
@@ -53,7 +53,7 @@ footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);paddin
  .topbar .brand{padding:14px 18px 6px;font-size:17px}
  .topbar .brand span{display:inline;margin-left:5px}
  .topbar .nav{display:flex;overflow-x:auto;padding:0 10px;scrollbar-width:none}
- .topbar .nav a{border-left:0;border-bottom:2px solid transparent;padding:8px 9px 10px;white-space:nowrap;font-size:14px}
+ .topbar .nav a{border-bottom:2px solid transparent;padding:8px 9px 10px;white-space:nowrap;font-size:14px}
  .topbar .nav a.on{border-bottom-color:var(--brand)}
  main{padding:22px 18px 32px}
  .hero .big{font-size:40px}
@@ -97,8 +97,9 @@ footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);paddin
 .heldby{display:flex;align-items:center;color:var(--muted);font-size:12.5px;margin-top:3px}
 tr.link{cursor:pointer;transition:background .12s}
 tr.link:hover{background:#f1f5ec}
-tr.link:hover .go a{background:var(--brand);color:#fff;border-color:var(--brand)}
-.go a{display:inline-block;border:1px solid #cfd6c7;color:#3d7a17;font-weight:600;font-size:12.5px;padding:6px 10px;text-decoration:none;white-space:nowrap}
+.feed li.link{cursor:pointer;transition:background .12s}.feed li.link:hover{background:#f1f5ec}
+td.go{width:28px;color:var(--muted);font-size:20px;line-height:1}
+tr.link:hover .go{color:var(--ink)}
 .pill{display:inline-block;padding:3px 7px;font-weight:600;font-size:13px;border-radius:2px}
 .pill.pos{background:#e5f2dc;color:#2a6f14}.pill.neg{background:#f9e2de;color:#a8321f}
 .pp{display:inline-block;min-width:52px;margin-left:8px;font-size:12.5px;font-weight:500}
@@ -107,8 +108,7 @@ tr.link:hover .go a{background:var(--brand);color:#fff;border-color:var(--brand)
 .who2{font-weight:600}
 .who2 a{color:var(--ink)}
 .act{font-weight:500}
-.act.buy{color:var(--up)}.act.sell{color:var(--down)}
-.tag{font-size:11px;font-weight:600;padding:2px 6px;margin-left:4px}
+.tag{font-size:11px;font-weight:600;padding:2px 6px;margin-left:4px;background:#ecece7;color:#4a4f57;white-space:nowrap}
 .tag.tp{background:#e5f2dc;color:#2a6f14}.tag.sl{background:#f9e2de;color:#a8321f}
 .sub2{color:var(--muted);font-size:12.5px}
 .counts .c-tp b{color:var(--up)}.counts .c-sl b{color:var(--down)}
@@ -125,7 +125,6 @@ tr.link:hover .go a{background:var(--brand);color:#fff;border-color:var(--brand)
  .tk{width:28px;height:28px;font-size:13px}
  .heldby{font-size:12px}
  .pp{display:block;margin:4px 0 0}
- .go a{padding:5px 8px}
  .cards{grid-template-columns:1fr}
  .ins .title .sym{display:inline}
 }
@@ -133,7 +132,7 @@ tr.link:hover .go a{background:var(--brand);color:#fff;border-color:var(--brand)
 .faqnav a{border:1px solid var(--line);background:#fff;padding:8px 12px;text-decoration:none;font-weight:600;font-size:13px}
 .faqnav a:hover{border-color:var(--brand);color:#3d7a17}
 .faqsec{margin-bottom:30px;scroll-margin-top:70px}
-.faqsec h2{border-left:4px solid var(--brand);padding-left:10px;margin-bottom:10px}
+.faqsec h2{margin-bottom:10px}
 details{border-bottom:1px solid var(--line);background:#fff}
 details:first-of-type{border-top:1px solid var(--line)}
 summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}

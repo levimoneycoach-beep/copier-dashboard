@@ -32,7 +32,7 @@ function cdProjectIncome() {
   return { months: months, total: total, stocks: Object.keys(byStock).map(function (k) { return byStock[k]; }).sort(function (a, b) { return b.v - a.v; }) };
 }
 function incomeSection() {
-  var head = '<section class="sec income"><div class="sechead"><h2>Projected income</h2><p>Dividends you would receive over the next 12 months if nothing changes. An estimate, before tax.' +
+  var head = '<section class="sec income"><div class="sechead"><h2>Projected income</h2><p>An estimate, before tax, if nothing changes.' +
     (CD.source === "sample" && DIVLIVE ? " Dividend amounts per share are live from Massive; the holdings are sample data." : "") + "</p></div>";
   if (!DIVON) return head + '<p class="editnote">Projected income will show here once dividend data is connected.</p></section>';
   var P = cdProjectIncome();
@@ -44,11 +44,11 @@ function incomeSection() {
   }).join("");
   var top = P.stocks.slice(0, 5).map(function (s) {
     return '<tr class="link" data-href="/instrument?s=' + s.t + '"><td><a class="ins" href="/instrument?s=' + s.t + '">' + badge(s.t) + '<span><span class="title"><span class="sym">' + s.t + "</span> " + esc(INS[s.t].n) + '</span></span></a></td><td class="hide-sm">' + s.n + (s.n === 1 ? " payment" : " payments") +
-      '</td><td class="hide-sm">' + s.next.getUTCDate() + " " + MONTHS[s.next.getUTCMonth()] + " " + s.next.getUTCFullYear() + '</td><td class="gold">' + money(s.v) + "</td></tr>";
+      '</td><td class="hide-sm">' + s.next.getUTCDate() + " " + MONTHS[s.next.getUTCMonth()] + " " + s.next.getUTCFullYear() + '</td><td class="gold">' + money(s.v) + '</td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   }).join("");
   var more = P.stocks.length > 5 ? '<p class="imore">And ' + (P.stocks.length - 5) + " more dividend-paying holdings.</p>" : "";
   return head + '<div class="ibox"><div class="itot"><span>Next 12 months</span><b class="gold">' + money(P.total) + '</b><em>About ' + money(P.total / 12) + ' a month on average</em></div><div class="ibars">' + bars + "</div></div>" +
-    '<table class="hold"><thead><tr><th>Paid by</th><th class="hide-sm">Payments</th><th class="hide-sm">Next payment</th><th>Next 12 months</th></tr></thead><tbody>' + top + "</tbody></table>" + more + "</section>";
+    '<table class="hold"><thead><tr><th>Paid by</th><th class="hide-sm">Payments</th><th class="hide-sm">Next payment</th><th>Next 12 months</th><th></th></tr></thead><tbody>' + top + "</tbody></table>" + more + "</section>";
 }
 
 /* A picture that fails to load is removed, so the letter square under it shows (inline onerror is blocked by the CSP). */
@@ -87,7 +87,8 @@ var DIVLIVE = false;
    (sample data shows until then) or, when signed in, a way to sign out. Nothing shows while it is off. */
 function cdAuthBar() {
   cdKindBar();
-  cdJson("/api/config").then(function (cfg) {
+  // Uses the answer main.js already has, so the bar is there on first paint and never pushes the page down.
+  (CD.cfg ? Promise.resolve(CD.cfg) : cdJson("/api/config")).then(function (cfg) {
     if (!cfg || !cfg.sso) return;
     var main = document.querySelector("main"), bar = document.createElement("p");
     bar.className = "authbar";
@@ -99,6 +100,7 @@ function cdAuthBar() {
       Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
       if (CD.demoDenied) bar.innerHTML = '<span class="demotag">eToro did not give this site access to your demo account.</span><span>Sign out, then sign in again and allow demo access. Showing your Real account.</span><a class="signout" href="/api/auth/logout">Sign out</a>';
     }
+    var hold = document.querySelector(".authbar.hold"); if (hold) hold.parentNode.removeChild(hold);
     if (main) main.insertBefore(bar, main.firstChild);
   }).catch(function () {});
 }

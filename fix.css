@@ -11,8 +11,7 @@ html,body{max-width:100%;overflow-x:clip}
  .heldby .only-sm{display:inline!important}
  .hold .units{display:block!important;font-size:12px;margin-top:2px}
  .lbl{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
- .hold td.go{width:28px;padding-left:4px}
- .go a{padding:6px 9px;font-size:15px}
+ .hold td.go{width:20px;padding-left:2px}
  .stack .av{width:18px;height:18px;font-size:7.5px}
  .ins{gap:10px}
  .ins .title{font-size:14px}
@@ -51,7 +50,7 @@ html,body{max-width:100%;overflow-x:clip}
 .chtip{display:none;position:absolute;transform:translate(-50%,-100%);background:#1b1d1f;color:#fff;font-size:11.5px;padding:5px 8px;white-space:nowrap;pointer-events:none;z-index:2}
 .chtip b{display:block;font-size:13px}
 .chx{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
-.chkey{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.chkey{display:flex;min-height:18px;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
 .chkey i{display:inline-block;width:16px;border-top:2px dashed;vertical-align:middle;margin-right:6px}
 .chkey .r-inv i{border-color:#4a6fa5}.chkey .r-sl i{border-color:#c0392b}
 @media (max-width:860px){
@@ -65,7 +64,8 @@ html,body{max-width:100%;overflow-x:clip}
 .hero{position:relative}
 .hero .btn.ext{position:absolute;top:16px;right:16px;padding:7px 11px;font-size:12.5px}
 .manage{margin-top:14px;font-size:13px}.manage a{color:#3d7a17;font-weight:600}
-.editnote{background:#f1f5ec;border-left:3px solid var(--brand);padding:10px 12px;font-size:12.5px;color:#3f4a37;margin-bottom:12px}
+.editnote{background:var(--head);padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.mnote{margin:0 0 12px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .acts a{font-size:11.5px;font-weight:600;color:#3d7a17;border:1px solid #cfd6c7;padding:3px 7px;text-decoration:none;white-space:nowrap;background:#fff}
 .acts a:hover{background:var(--brand);color:#fff;border-color:var(--brand)}

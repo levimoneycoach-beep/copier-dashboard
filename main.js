@@ -1,9 +1,9 @@
 /* Starts the app: load data through the data layer, then draw the page and its graph. */
 (function () {
-  // Whole table rows are clickable. Only internal addresses are followed.
+  // Whole rows are clickable, in tables and lists. Only internal addresses are followed.
   document.addEventListener("click", function (e) {
     if (e.target.closest("a,button")) return;
-    var tr = e.target.closest("tr[data-href]"), href = tr && tr.getAttribute("data-href");
+    var tr = e.target.closest("[data-href]"), href = tr && tr.getAttribute("data-href");
     if (href && href.charAt(0) === "/" && href.charAt(1) !== "/") location.href = href;
   });
   // Trade history filters: change the address and redraw, without leaving the page.
@@ -18,7 +18,7 @@
   function draw() { renderPage(); if (/^\/history\/?$/.test(location.pathname)) document.title = "Transaction history · Copy Dashboard"; }
   // eToro sign-in first: with sign-in set up, someone who is not signed in sees only the sign-in screen.
   cdJson("/api/config").catch(function () { return {}; }).then(function (cfg) {
-    document.body.classList.remove("booting");
+    document.body.classList.remove("booting"); if (cfg && cfg.source) CD.cfg = cfg;
     if (cfg && cfg.sso && !cfg.signedIn) return gate();
     start();
   });
@@ -51,6 +51,9 @@
     Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = ""; });
     return;
   }
+  var view = document.getElementById("view"); view.innerHTML = cdSkeleton();
+  // Keeps the account bar's place until it is filled in (cdAuthBar takes this away).
+  if (CD.cfg && CD.cfg.signedIn) view.parentNode.insertAdjacentHTML("afterbegin", '<p class="authbar hold"><span>' + sk("220px") + '</span><a class="signout">&nbsp;</a></p>');
   CD.load().then(function () {
     if (CD.source === "etoro") Array.prototype.forEach.call(document.querySelectorAll(".sample,.side .note"), function (x) { x.style.display = "none"; });
     else document.body.classList.add("is-sample");
@@ -58,6 +61,7 @@
     draw();
     addCharts();
   }).catch(function (err) {
+    var hold = document.querySelector(".authbar.hold"); if (hold) hold.parentNode.removeChild(hold);
     document.getElementById("view").innerHTML = '<h1>Your data could not be loaded</h1><p class="lede">' + esc(err && err.message ? err.message : String(err)) + "</p>";
   });
   }

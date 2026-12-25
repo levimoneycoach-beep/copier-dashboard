@@ -14,28 +14,26 @@ function ctxCls(x) { return x > 0.00005 ? "up" : x < -0.00005 ? "down" : ""; }
 /* Milestones: plain facts about time and where the copy stands against the money put in. */
 function ctxChips(c) {
   var out = [], s = ctxStart(c);
-  if (s) { var m = ctxMonthsSince(s.t); if (m >= 1) out.push((s.sure ? "" : "At least ") + ctxSpan(m) + " copying"); else out.push("Started this month"); }
+  if (s) { var m = ctxMonthsSince(s.t), d = new Date(s.t); out.push((s.sure ? "Copying since " : "Oldest position still open: ") + d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() + (m >= 1 ? " (" + ctxSpan(m) + ")" : "")); }
   if (c[1] > 0) out.push(c[2] >= c[1] ? "Above what you put in" : ctxPct((c[2] - c[1]) / c[1]).replace("-", "") + " below what you put in");
-  return out.map(function (x) { return '<span class="ctxchip">' + esc(x) + "</span>"; }).join("");
+  return esc(out.join(" · "));
 }
 function ctxCard(c, today) {
-  var res = c[2] - c[1], pctAll = c[1] > 0 ? res / c[1] : 0, closed = c[11], div = c[5] || 0, s = ctxStart(c);
+  var res = c[2] - c[1], pctAll = c[1] > 0 ? res / c[1] : 0, closed = c[11], div = c[5] || 0;
   var t = today && today[c[0]];
   return '<div class="ctxinv"><div class="ddhead">' + person(c[0]) + '<span class="ctxchips">' + ctxChips(c) + "</span></div>" +
     '<div class="ddcards"><div><span>Since you started</span><b class="' + ctxCls(res) + '">' + ctxSigned(res) + "</b><em>" + ctxPct(pctAll) + " on " + money(c[1], 0) + " put in</em></div>" +
-    "<div><span>" + (t ? t.label : "Today") + "</span><b class=\"" + (t ? ctxCls(t.v) : "") + '">' + (t ? ctxSigned(t.v) : "…") + "</b><em>" + (t ? ctxPct(t.p) + " of its value" : "working it out") + "</em></div>" +
+    "<div><span>" + (t ? t.label : "Today") + "</span><b class=\"" + (t ? ctxCls(t.v) : "") + '">' + (t ? ctxSigned(t.v) : sk("70px")) + "</b><em>" + (t ? ctxPct(t.p) + " of its value" : sk("90px")) + "</em></div>" +
     "<div><span>Closed trades so far</span><b class=\"" + ctxCls(closed || 0) + '">' + (closed === null || closed === undefined ? "–" : ctxSigned(closed)) + "</b><em>" +
-    (div ? "plus " + money(div, 0) + " in dividends" : CD.account === "demo" ? "no dividends in demo data" : "no dividends yet") + "</em></div></div>" +
-    (s ? '<p class="ctxnote">' + (s.sure ? "Copying since " : "Oldest position still open: ") + new Date(s.t).getDate() + " " + MON[new Date(s.t).getMonth()] + " " + new Date(s.t).getFullYear() + ".</p>" : "") + "</div>";
+    (div ? "plus " + money(div, 0) + " in dividends" : CD.account === "demo" ? "no dividends in demo data" : "no dividends yet") + "</em></div></div></div>";
 }
 function ctxWrap(mkt, today) {
   var list = COPIES.slice().sort(function (a, b) { return (b[2] || 0) - (a[2] || 0); });
   var cards = list.map(function (c) { return ctxCard(c, today); });
-  return '<div class="sechead"><h2>Your copy positions, the whole story</h2><p>Facts, not advice</p></div>' +
+  return '<div class="sechead"><h2>Results by copy position</h2></div>' +
     (mkt ? '<p class="ctxmkt">' + mkt + "</p>" : "") +
     cards.slice(0, 3).join("") + (cards.length > 3 ? '<details class="ddmore"><summary>Show the other copy positions</summary>' + cards.slice(3).join("") + "</details>" : "") +
-    '<p class="rbnote">"Since you started" is the value now against the money put in (deposits minus withdrawals), as eToro counts it. "Closed trades so far" is eToro\'s own total for trades closed inside the copy position. ' +
-    (CD.source === "etoro" ? "The day's move is rebuilt from eToro prices for the positions held now, so treat it as an estimate." : "Sample data.") + "</p>";
+    (CD.source === "etoro" ? '<p class="rbnote">The day\'s move is rebuilt from eToro prices for the positions held now, so treat it as an estimate.</p>' : "");
 }
 /* The day's move for each copy position and in total, from the rebuilt daily values. prevDate: the day to compare with (yyyy-mm-dd). */
 function ctxToday(prevDate, label) {
@@ -57,7 +55,7 @@ function fillContext() {
     setTimeout(cdFold, 0); box.innerHTML = ctxWrap("Since yesterday: the S&amp;P 500 moved -0.8%, and your copy positions moved " + ctxPct(tot / base) + " (" + ctxSigned(tot) + "). Sample data.", today);
     return;
   }
-  box.innerHTML = ctxWrap("", null); cdFold();
+  box.innerHTML = ctxWrap(sk("70%"), null); cdFold();
   var mkt = cdJson("/api/gain?market=1").catch(function () { return null; });
   var prices = new Promise(function (ok) { rbLoad(rbIds(""), null, ok); });
   Promise.all([mkt, prices]).then(function (got) {

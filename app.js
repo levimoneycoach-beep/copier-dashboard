@@ -41,7 +41,7 @@ function holdings() {
 
 function feedList(items, dated) {
   return '<ul class="feed">' + items.map(function (f) {
-    return "<li>" + '<a href="' + ilink(f[0]) + '">' + avatar(f[0]) + '</a><div class="what"><div class="who2"><a href="' + ilink(f[0]) + '">' + esc(f[0]) + '</a> <span class="act ' + (f[1] === "bought" ? "buy" : "sell") + '">' + f[1] + "</span> " +
+    return '<li class="link" data-href="/instrument?s=' + f[2] + '"><a href="' + ilink(f[0]) + '">' + avatar(f[0]) + '</a><div class="what"><div class="who2"><a href="' + ilink(f[0]) + '">' + esc(f[0]) + '</a> <span class="act">' + f[1] + "</span> " +
       '<a href="/instrument?s=' + f[2] + '">' + f[2] + "</a>" + (f[3] ? ' <span class="tag ' + (f[3] === "Stop loss" ? "sl" : "tp") + '">' + f[3] + "</span>" : "") +
       '</div><div class="sub2">' + esc(INS[f[2]].n) + " · " + esc(f[4]) + '</div></div><div class="when">' + (dated && f[6] ? esc(f[6].replace(/ \d{4}$/, "")) + "<br>" : "") + esc(f[5]) + "</div></li>";
   }).join("") + "</ul>";
@@ -72,7 +72,7 @@ function renderHome() {
     (ACCT && ACCT.totalInvested && (typeof cdKind !== "function" || cdKind() === "all") ? '<p class="sub2x">Whole ' + (CD.account === "demo" ? "demo " : "") + "account, as eToro counts Total invested: " + money(ACCT.totalInvested) + " (copy positions and your own trades).</p>" : "") +
     "</div>" +
     '<div class="stats"><div><span>Pro investors</span><b>' + COPIES.length + '</b></div><div><span>Instruments</span><b>' + H.length +
-    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "So far, on positions you still hold" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
+    '</b></div><div><span>Dividends received</span><b class="gold">' + money(div) + '</b><em class="stnote">' + (div ? "On open positions" : CD.account === "demo" ? "None in eToro's data for a demo account" : "None paid on these positions yet") + '</em></div><div><span>Closed this month</span><b>' + (CLOSED.tp[0] + CLOSED.sl[0] + CLOSED.other[0]) + '</b></div></div>' +
     (typeof cdInvestorBar === "function" ? '<p class="barlabel">Your copied money by Pro Investor</p>' + cdInvestorBar() : '<div class="alloc">' + alloc + '</div><div class="legend">' + legend + "</div>") + "</section>";
   /* Changes: since your last visit, latest changes and closed trades this month. Shown after your positions. */
   var changes = "";
@@ -87,9 +87,8 @@ function renderHome() {
 
   // First visit only: a one-line tip on how the dashboard works (dismissed for good in this browser).
   var tipSeen = false; try { tipSeen = localStorage.getItem("cd_tip") === "1"; } catch (e) {}
-  if (!tipSeen) out += '<div class="firsttip"><p><b>Tip:</b> tap any instrument or investor to see every position behind it. <b>Manage position</b> opens it in your eToro portfolio, where you make any change.</p><button type="button" data-tipok>Got it</button></div>';
-  out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2><p>' + H.length + " instruments across your " + COPIES.length +
-    " Pro Investors. Click any instrument to see every position.</p></div>" + '<details class="spreadbox"><summary>Positions by sector and asset type</summary>' + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) + "</details>" +
+  if (!tipSeen) out += '<div class="firsttip"><p><b>Tip:</b> tap any instrument or investor to see every position behind it.</p><button type="button" data-tipok>Got it</button></div>';
+  out += '<section class="sec"><div class="sechead"><h2>Everything you hold</h2></div><details class="spreadbox"><summary>Positions by sector and asset type</summary>' + (typeof cdSpreadLine === "function" ? cdSpreadLine(H, tot) : "") + homeSpread(H, tot) + "</details>" +
     '<div class="holdtools"><input type="search" data-holdsearch placeholder="Find an instrument, e.g. NVDA" aria-label="Find an instrument">' + (typeof cdCsvButton === "function" ? cdCsvButton("holdings") : "") + "</div>" +
     '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Units</th><th class="hide-sm">Avg buy</th><th class="hide-sm">Price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>';
   H.forEach(function (x, i) {
@@ -99,7 +98,7 @@ function renderHome() {
       '<span class="units only-sm">' + units(x.u) + ' units · Val ' + money(x.val, 0) + '</span></span></a></td>' +
       '<td class="hide-sm">' + units(x.u) + '</td><td class="hide-sm">' + money(x.avg) + '</td><td class="hide-sm">' + money(INS[x.t].p) +
       '</td><td class="hide-sm">' + money(x.val) + '</td><td class="plc">' + pill(x.pl, signed(x.pl)) + '<span class="pp only-sm ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) +
-      '</span></td><td class="hide-sm"><span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + '</span></td><td class="go"><a href="' + href + '"><span class="hide-sm">View positions </span>&rsaquo;</a></td></tr>';
+      '</span></td><td class="hide-sm"><span class="pp ' + (x.pl >= 0 ? "up" : "down") + '">' + pct(x.plp) + '</span></td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   });
   out += '</tbody></table><p class="secnote nofind" hidden>No instrument matches that.</p>' + (H.length > 15 ? '<p class="showall"><button type="button" data-showall>Show all ' + H.length + " instruments</button></p>" : "") + "</section>";
   out += changes;
@@ -111,13 +110,13 @@ function renderHome() {
   COPIES.forEach(function (c) {
     var r = (c[2] - c[1]) / c[1] * 100, href = ilink(c[0]);
     out += '<tr class="link" data-href="' + href + '"><td>' + person(c[0], '<span class="nm">' + esc(INV[c[0]].style) + "</span>") + '</td><td class="hide-sm">' + money(c[1], 0) + "</td><td>" + money(c[2]) +
-      '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm gold">' + money(c[5]) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View copy position </span>&rsaquo;</a></td></tr>';
+      '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm gold">' + money(c[5]) + '</td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   });
   out += "</tbody></table></section>" + income;
   }
 
   // Phones: Projected income stays folded until asked for.
-  out += '<p class="mmorebtn"><button type="button" data-mmore>Show more: projected income</button></p>';
+  out += '<p class="mmorebtn"><button type="button" data-mmore>Show projected income</button></p>';
   return out;
 }
 
@@ -127,7 +126,7 @@ function renderInsights() {
   var H = holdings(), tot = H.reduce(function (s, x) { return s + x.val; }, 0);
   var visit = typeof cdSinceLastVisit === "function" ? cdSinceLastVisit() : "";
   if (!visit && CD.source === "etoro") visit = '<section class="sec visit"><div class="sechead"><h2>Since your last visit</h2></div><p class="secnote">This visit is now saved in this browser. From your next visit, the change in value shows here.</p></section>';
-  return '<section class="sec"><h1>Copy insights</h1><p class="lede">Plain facts about your copy positions. Not investment advice.</p></section>' + visit +
+  return '<section class="sec"><h1>Copy insights</h1><p class="lede">Facts, not advice</p></section>' + visit +
     '<section class="sec" id="ctxsec"></section>' + insightFacts(H, tot) + '<section class="sec" id="ddsec"></section>' + investorFacts() +
     (typeof cdStopLossList === "function" ? cdStopLossList() : "") + (typeof cdMonthly === "function" ? cdMonthly() : "");
 }
@@ -144,23 +143,22 @@ function investorFacts() {
   });
   var rated = rows.filter(function (r) { return r.risk !== null && r.risk !== undefined; });
   var wRisk = rated.length ? rated.reduce(function (s, r) { return s + r.risk * r.share; }, 0) / rated.reduce(function (s, r) { return s + r.share; }, 0) : null;
-  var all = POS.filter(function (r) { return INS[r[0]]; }), allWin = all.filter(function (r) { return (r[8] === false ? -1 : 1) * (INS[r[0]].p - r[4]) > 0; }).length;
+  var all = POS.filter(function (r) { return INS[r[0]]; });
   var ages = all.map(function (r) { return r[11] ? (now - r[11]) / 864e5 : null; }).filter(function (x) { return x !== null; });
   var f = [];
   if (wRisk !== null) f.push("Your money-weighted eToro risk score across the investors you copy is " + wRisk.toFixed(1) + " (eToro scores 1 to 10).");
-  if (all.length) f.push(allWin + " of your " + all.length + " open positions (" + (allWin / all.length * 100).toFixed(0) + "%) are in profit right now.");
   if (ages.length) f.push("Open positions have been held " + Math.round(ages.reduce(function (s, x) { return s + x; }, 0) / ages.length) + " days on average.");
   if (rated.length > 1) {
     var hi = rated.slice().sort(function (a, b) { return b.risk - a.risk; })[0], lo = rated.slice().sort(function (a, b) { return a.risk - b.risk; })[0];
     var top = function (n) { return H_top(n); };
     if (hi.n !== lo.n) f.push("Highest risk score: " + hi.n + " (" + hi.risk + "), biggest holdings " + top(hi.n) + ". Lowest: " + lo.n + " (" + lo.risk + "), biggest holdings " + top(lo.n) + ".");
   }
-  return '<section class="sec"><div class="sechead"><h2>Your investors, side by side</h2><p>Risk score and return this year from eToro</p></div>' +
+  return '<section class="sec"><div class="sechead"><h2>Your investors, side by side</h2></div>' +
     (f.length ? '<ul class="facts">' + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-    '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their return this year</th><th>Your result</th><th class="hide-sm">In profit</th></tr></thead><tbody>' +
+    '<table class="hold ifacts"><thead><tr><th>Investor</th><th>Your money</th><th class="hide-sm">Risk</th><th class="hide-sm">Their return this year</th><th>Your result</th><th class="hide-sm">In profit</th><th></th></tr></thead><tbody>' +
     rows.map(function (r) {
       return '<tr class="link" data-href="' + ilink(r.n) + '"><td>' + person(r.n, '<span class="nm only-sm">Risk ' + num(r.risk) + " · " + r.win + "/" + r.cnt + " in profit</span>") + "</td><td>" + (r.share > 0 && r.share < 1 ? "<1" : r.share.toFixed(0)) + "%</td>" +
-        '<td class="hide-sm">' + num(r.risk) + '</td><td class="hide-sm">' + (r.yr === null || r.yr === undefined ? "n/a" : pct(r.yr)) + "</td><td>" + (r.ret === null ? "n/a" : pill(r.ret, pct(r.ret))) + '</td><td class="hide-sm">' + r.win + " of " + r.cnt + "</td></tr>";
+        '<td class="hide-sm">' + num(r.risk) + '</td><td class="hide-sm">' + (r.yr === null || r.yr === undefined ? "n/a" : pct(r.yr)) + "</td><td>" + (r.ret === null ? "n/a" : pill(r.ret, pct(r.ret))) + '</td><td class="hide-sm">' + r.win + " of " + r.cnt + '</td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
     }).join("") + "</tbody></table></section>";
 }
 /* The three biggest instruments, by your money, in one investor's copy. */
@@ -196,7 +194,7 @@ function insightFacts(H, tot) {
   if (POS.length) moves.push(tile(Math.round(inProfit / POS.length * 100) + "%", "Open positions in profit", inProfit + " of " + POS.length, { bar: inProfit / POS.length * 100 }));
   var lev = POS.filter(function (r) { return (r[7] || 1) > 1; }).length, shorts = POS.filter(function (r) { return r[8] === false; }).length;
   moves.push(tile(String(POS.length), "Open positions", lev + " with leverage · " + shorts + " short"));
-  return '<section class="sec"><div class="sechead"><h2>About your positions</h2><p>Facts, not advice</p></div>' +
+  return '<section class="sec"><div class="sechead"><h2>About your positions</h2></div>' +
     '<p class="fgroup">How your money is spread</p><div class="ftiles">' + spread.join("") + "</div>" +
     '<p class="fgroup">Gains, losses and positions</p><div class="ftiles">' + moves.join("") + "</div></section>";
 }
@@ -221,15 +219,7 @@ function renderInstrument(t) {
     '</p><p class="big">' + money(val) + '</p><p class="sub"><span class="' + (pl >= 0 ? "gain" : "loss") + '">' + signed(pl) + " (" + pct(pl / cost * 100) + ")</span> across all your copy positions</p></div>" +
     '<div class="stats"><div><span>Total units</span><b>' + units(u) + "</b></div><div><span>Avg buy</span><b>" + money(cost / u) + "</b></div><div><span>Price now</span><b>" + money(I.p) +
     "</b></div><div><span>Positions in profit</span><b>" + win + " of " + rows.length + "</b></div></div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>' + esc(I.n) + " held by " + nInv + (nInv > 1 ? " investors" : " investor") + '</h2><p>Your share of ' + t + ' in each copy position</p></div><div class="cards">';
-  Object.keys(by).forEach(function (n) {
-    var b = by[n], v = b.u * I.p, p = v - b.cost;
-    out += '<div class="card clk" style="border-top-color:' + INV[n].c + '">' + person(n) +
-      '<p class="cv">' + money(v) + "</p><p>" + pill(p, signed(p) + " " + pct(p / b.cost * 100)) + '</p><p class="cm">' + units(b.u) + " units · avg " + money(b.cost / b.u) + " · " + b.n + (b.n > 1 ? " positions" : " position") + "</p>" +
-      '<p class="cact"><a class="cmanage" href="' + esc(CD.links.copyAsset(n, t)) + '" target="_blank" rel="noopener noreferrer" title="Opens ' + t + ' in this copy position in your eToro portfolio">Manage position &#8599;</a><a class="cview" href="' + ilink(n) + '">View copy position &rsaquo;</a></p></div>';
-  });
-  out += "</div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>All your ' + t + ' positions</h2><p>Every open position across your copy positions</p></div>' + EDIT_NOTE + posTable(byInvestorRows(rows), true);
+  out += '<section class="sec"><div class="sechead"><h2>' + esc(I.n) + " held by " + nInv + (nInv > 1 ? " investors" : " investor") + "</h2></div>" + EDIT_NOTE + posTable(byInvestorRows(rows));
   return out + "</section>";
 }
 
@@ -244,7 +234,7 @@ function byInvestorRows(rows) {
   });
   return order.map(function (n) { var x = g[n]; x[4] = x.cost / x[3]; if (x.n > 1) x[2] = x.n + " positions"; return x; });
 }
-var EDIT_NOTE = '<p class="editnote">Copy Dashboard only shows your copy positions. <b>Manage position</b> opens it in your eToro portfolio, where you can close it or move it out of the copy position so it is yours.</p>';
+var EDIT_NOTE = '<p class="secnote mnote"><b>Manage position</b> opens it in eToro, where you can close it or move it out of the copy position.</p>';
 /* Where "Manage position" goes: that asset inside its copy position in the eToro portfolio.
    r = [symbol, username, opened, units, openRate, positionID, mirrorID]. */
 function manageLink(r) { return CD.links.copyAsset(r[1], r[0]); }
@@ -263,24 +253,24 @@ function holdTable(n) {
     g.u += r[3]; g.cost += r[3] * r[4]; g.pl += dir * (INS[r[0]].p - r[4]) * r[3]; g.k++;
   });
   var G = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.cost + b.pl) - (a.cost + a.pl); });
-  return '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Positions</th><th class="hide-sm">Units</th><th class="hide-sm">Avg open</th><th>Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th></tr></thead><tbody>' +
+  return '<table class="hold"><thead><tr><th>Instrument</th><th class="hide-sm">Positions</th><th class="hide-sm">Units</th><th class="hide-sm">Avg open</th><th>Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>' +
     G.map(function (g) {
       var v = g.cost + g.pl, pp = g.cost ? g.pl / g.cost * 100 : 0;
-      return '<tr><td><a class="ins" href="/instrument?s=' + g.t + '">' + badge(g.t) + '<span><span class="title"><span class="sym">' + g.t + "</span> " + esc(shortName(INS[g.t].n)) + '</span><span class="nm only-sm">' + g.k + (g.k === 1 ? " position · " : " positions · ") + units(g.u) + " units</span></span></a>" +
+      return '<tr class="link" data-href="/instrument?s=' + g.t + '"><td><a class="ins" href="/instrument?s=' + g.t + '">' + badge(g.t) + '<span><span class="title"><span class="sym">' + g.t + "</span> " + esc(shortName(INS[g.t].n)) + '</span><span class="nm only-sm">' + g.k + (g.k === 1 ? " position · " : " positions · ") + units(g.u) + " units</span></span></a>" +
         '<span class="acts"><a href="' + esc(manageLink(g.r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this asset in this copy position in your eToro portfolio">Manage position &#8599;</a></span></td>' +
         '<td class="hide-sm">' + g.k + '</td><td class="hide-sm">' + units(g.u) + '</td><td class="hide-sm">' + money(g.u ? g.cost / g.u : 0) + "</td><td>" + money(v) + "</td><td>" + pill(g.pl, signed(g.pl)) +
-        '<span class="pp only-sm ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + '</span></td><td class="hide-sm"><span class="pp ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + "</span></td></tr>";
+        '<span class="pp only-sm ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + '</span></td><td class="hide-sm"><span class="pp ' + (g.pl >= 0 ? "up" : "down") + '">' + pct(pp) + '</span></td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
     }).join("") + "</tbody></table>";
 }
-function posTable(rows, showInv) {
-  var out = '<table><thead><tr><th>' + (showInv ? "Investor" : "Instrument") + '</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th></tr></thead><tbody>';
+/* One instrument, one row per investor. The whole row opens that investor's copy position. */
+function posTable(rows) {
+  var out = '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Opened</th><th>Units</th><th class="hide-sm">Open price</th><th class="hide-sm">Value</th><th>P&amp;L $</th><th class="hide-sm">P&amp;L %</th><th></th></tr></thead><tbody>';
   rows.slice().sort(function (a, b) { return (INS[b[0]].p - b[4]) * b[3] - (INS[a[0]].p - a[4]) * a[3]; }).forEach(function (r) {
-    var p0 = INS[r[0]].p, v = r[3] * p0, p = v - r[3] * r[4];
-    var sub = '<span class="nm only-sm">Opened ' + esc(r[2]) + " at " + money(r[4]) + "</span>";
-    var first = showInv ? person(r[1], sub) : '<a class="ins" href="/instrument?s=' + r[0] + '">' + badge(r[0]) + '<span><span class="title"><span class="sym">' + r[0] + "</span> " + esc(INS[r[0]].n) + "</span>" + sub + "</span></a>";
-    var acts = '<span class="acts"><a href="' + esc(manageLink(r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this asset in this copy position in your eToro portfolio">Manage position &#8599;</a></span>';
-    out += "<tr><td>" + first + acts + '</td><td class="hide-sm">' + esc(r[2]) + "</td><td>" + units(r[3]) + '</td><td class="hide-sm">' + money(r[4]) + '</td><td class="hide-sm">' + money(v) + "</td><td>" + pill(p, signed(p)) +
-      '<span class="pp only-sm ' + (p >= 0 ? "up" : "down") + '">' + pct(p / (r[3] * r[4]) * 100) + ' return</span></td><td class="hide-sm"><span class="pp ' + (p >= 0 ? "up" : "down") + '">' + pct(p / (r[3] * r[4]) * 100) + "</span></td></tr>";
+    var p0 = INS[r[0]].p, v = r[3] * p0, p = v - r[3] * r[4], pp = p / (r[3] * r[4]) * 100, cls = p >= 0 ? "up" : "down";
+    out += '<tr class="link" data-href="' + ilink(r[1]) + '"><td>' + person(r[1], '<span class="nm only-sm"><span>Value</span> ' + money(v) + " · <span>Avg buy</span> " + money(r[4]) + "</span>") +
+      '<span class="acts"><a href="' + esc(manageLink(r)) + '" target="_blank" rel="noopener noreferrer" title="Opens this asset in this copy position in your eToro portfolio">Manage position &#8599;</a></span>' +
+      '</td><td class="hide-sm">' + esc(r[2]) + "</td><td>" + units(r[3]) + '</td><td class="hide-sm">' + money(r[4]) + '</td><td class="hide-sm">' + money(v) + "</td><td>" + pill(p, signed(p)) +
+      '<span class="pp only-sm ' + cls + '">' + pct(pp) + '</span></td><td class="hide-sm"><span class="pp ' + cls + '">' + pct(pp) + '</span></td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   });
   return out + "</tbody></table>";
 }
@@ -293,22 +283,22 @@ function renderInvestor(n) {
     '<span class="btn off" title="Sample names are made up, so this opens their eToro profile only once real data is connected">View eToro profile &rsaquo;</span>';
   var out = '<p class="crumb"><a href="/pro-investors">Your Pro Investors</a> / ' + esc(n) + "</p>" +
     '<section class="hero"><div class="phead">' + avatar(n) + '<div><p class="pname">' + esc(n) + '</p><p class="pstyle">' + esc(i.style) + "</p></div>" + prof + "</div>" +
-    '<p class="manage"><a href="' + esc(CD.links.copy(n)) + '" target="_blank" rel="noopener noreferrer">Manage this copy position in your eToro portfolio &#8599;</a></p>' +
+    '<p class="manage"><a href="' + esc(CD.links.copy(n)) + '" target="_blank" rel="noopener noreferrer">Manage copy position &#8599;</a></p>' +
     '<p class="label" style="margin-top:18px">Your copy position is worth</p><p class="big">' + money(c[2]) + '</p><p class="sub"><span class="' + (r >= 0 ? "gain" : "loss") + '">' + signed(c[2] - c[1]) + " (" + pct(r) + ")</span> all time on " + money(c[1], 0) + " invested</p>" +
-    '<div class="stats"><div><span>Dividends received</span><b class="gold">' + money(c[5]) + "</b><em class=\"stnote\">So far, on positions still open in this copy position</em></div><div><span>Copiers</span><b>" + num(i.copiers) + "</b></div><div><span>Their return this year</span><b>" + pct(i.yr) +
+    '<div class="stats"><div><span>Dividends received</span><b class="gold">' + money(c[5]) + "</b><em class=\"stnote\">On open positions</em></div><div><span>Copiers</span><b>" + num(i.copiers) + "</b></div><div><span>Their return this year</span><b>" + pct(i.yr) +
     "</b></div><div><span>Risk score</span><b>" + num(i.risk) + "</b></div></div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>Your copy stop-loss</h2><p>How far your copy position is from the stop-loss you set</p></div><div class="slbox">' +
+  out += '<section class="sec"><div class="sechead"><h2>Your copy stop-loss</h2></div><div class="slbox">' +
     '<p class="slmain">Your copy position can fall <b>' + money(sl.room) + " (" + sl.pct.toFixed(1) + "%)</b> before it reaches your copy stop-loss.</p>" +
     '<div class="slbar"><span class="slfill" style="width:' + Math.min(100, sl.pct) + '%"></span></div>' +
     '<div class="sllab"><span>Stop-loss at ' + money(sl.slv) + " (" + Math.max(0, (1 - sl.slv / c[1]) * 100).toFixed(0) + "% below " + money(c[1], 0) + ' invested)</span><span>Now ' + money(c[2]) + "</span></div></div></section>";
-  out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2><p>Click an instrument to see it across all your copy positions</p></div>' + EDIT_NOTE + holdTable(n) + "</section>";
+  out += '<section class="sec"><div class="sechead"><h2>What this copy position holds</h2></div>' + EDIT_NOTE + holdTable(n) + "</section>";
   var mine = FEED.filter(function (f) { return f[0] === n; });
   if (mine.length) out += '<section class="sec"><div class="sechead"><h2>Latest moves</h2></div>' + feedList(mine, true) + "</section>";
   return out;
 }
 
 function renderChanges() {
-  var out = '<h1>Latest moves</h1><p class="lede">Every buy and sell the investors you copy made, newest first. Trades closed by a take profit or stop loss are marked.</p>' + movesAsOf(), day = null, grp = [];
+  var out = '<h1>Latest moves</h1><p class="lede">Buys and sells by the investors you copy.</p>' + movesAsOf(), day = null, grp = [];
   FEED.concat([[null]]).forEach(function (f) {
     if (f[0] === null || f[6] !== day) { if (grp.length) out += '<p class="day">' + esc(day) + "</p>" + feedList(grp); grp = []; day = f[6]; }
     if (f[0] !== null) grp.push(f);
@@ -326,12 +316,12 @@ function movesAsOf() {
 }
 
 function renderPros() {
-  var out = '<h1>Your Pro Investors</h1><p class="lede">The investors you copy, with the same facts for each one. Click one to see your copy position, what it holds and how far it is from your copy stop-loss.</p>' +
+  var out = '<h1>Your Pro Investors</h1>' +
     '<table class="hold"><thead><tr><th>Investor</th><th class="hide-sm">Risk score</th><th>Copiers</th><th class="hide-sm">Return this year</th><th></th></tr></thead><tbody>';
   COPIES.forEach(function (c) {
     var n = c[0], i = INV[n], href = ilink(n);
     out += '<tr class="link" data-href="' + href + '"><td>' + person(n, '<span class="nm">' + esc(i.style) + "</span>") + '</td><td class="hide-sm">' + num(i.risk) + "</td><td class=\"copiers\">" + num(i.copiers) +
-      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : (i.chg ? (i.chg > 0 ? "+" : "") + num(i.chg) : "No change") + '<span class="hide-sm"> since 1 Jan</span><span class="sm-only"> YTD</span>') + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go"><a href="' + href + '"><span class="hide-sm">View </span>&rsaquo;</a></td></tr>';
+      '<span class="pct" style="color:var(--muted)">' + (i.chg === null || i.chg === undefined ? "" : (i.chg ? (i.chg > 0 ? "+" : "") + num(i.chg) : "No change") + '<span class="hide-sm"> since 1 Jan</span><span class="sm-only"> YTD</span>') + '</span></td><td class="hide-sm">' + pct(i.yr) + '</td><td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   });
   return '<section class="sec">' + out + "</tbody></table></section>";
 }
@@ -370,6 +360,7 @@ var FAQ = [
   ]],
   ["reading", "Reading this dashboard", [
     ["What does Everything you hold add up?", "Every open position in every copy position, added up per instrument. If three investors you copy hold Nvidia, you see one row, Nvidia held by 3 investors, with your total units, blended average buy price and total profit. Click it to see each position."],
+    ["How is the value graph worked out?", "Rebuilt from eToro's daily prices for the positions you hold now, counted from the day each was opened (before that, its amount counts as cash). It leaves out positions that have since closed, money added to or taken out of a copy position, and currency moves, so treat it as an estimate. The last point is today's value."],
     ["What is in Closed trades this month?", "How many trades closed by take profit, by stop loss and in other ways, the profit or loss from each group, and the net of all of them."],
     ["What does Dividends received mean?", "The dividends already paid to you on positions you still hold in your copy positions. eToro reports dividends inside a position's overnight fees: an amount in your favour is a dividend, and Copy Dashboard adds those up. Dividends on trades that closed in the past year are on the Transaction history page. In sample mode the figures are made up."],
     ["What does Since your last visit show?", "How the value of your copy positions changed since you last opened Home, how many trades your investors made since then, and which instruments are new or no longer held. It is kept only in this browser, so another browser or device starts fresh."],
@@ -380,13 +371,27 @@ var FAQ = [
 ];
 
 function renderFaq() {
-  var out = '<section class="sec"><h1>FAQ</h1><p class="lede">Pick a section, then open a question. Copying rules come from eToro\'s CopyTrader page.</p><nav class="faqnav">' +
+  var out = '<section class="sec"><h1>FAQ</h1><p class="lede">Copying rules come from eToro\'s CopyTrader page.</p><nav class="faqnav">' +
     FAQ.map(function (g) { return '<a href="#' + g[0] + '">' + esc(g[1]) + "</a>"; }).join("") + "</nav>" +
     '<input type="search" class="faqsearch" data-faqsearch placeholder="Search the questions" aria-label="Search the questions"><p class="secnote faqnone" hidden>No question matches that.</p>';
   FAQ.forEach(function (g) {
     out += '<div class="faqsec" id="' + g[0] + '"><h2>' + esc(g[1]) + "</h2>" + g[2].map(function (q) { return "<details><summary>" + esc(q[0]) + "</summary><p>" + esc(q[1]) + "</p></details>"; }).join("") + "</div>";
   });
   return out + "</section>";
+}
+
+/* The one loading skeleton, in the shape of the page that is coming: grey bars where the numbers go, real titles. */
+function sk(w, h) { return '<i class="sk" style="width:' + w + (h ? ";height:" + h : "") + '"></i>'; }
+function skRows(n) { var r = ""; while (n--) r += '<div class="skrow">' + sk("34px", "34px") + "<div>" + sk("130px") + sk("190px") + "</div>" + sk("76px") + "</div>"; return r; }
+function cdSkeleton() {
+  var path = location.pathname.replace(/^\/|\/$|\.html$/g, "").replace(/^index$/, ""), title = { changes: "Latest moves", history: "Transaction history", insights: "Copy insights", "pro-investors": "Your Pro Investors", faq: "FAQ" }[path];
+  var hero = path === "" || path === "investor" || path === "instrument";
+  if (!title && !hero) return "";
+  cdNav(path);
+  if (title) return '<div aria-busy="true"><section class="sec"><h1>' + title + "</h1>" + skRows(8) + "</section></div>";
+  var stat = "<div><span>" + sk("70%") + "</span><b>" + sk("50%") + "</b></div>";
+  return '<div aria-busy="true">' + (path ? '<p class="crumb">' + sk("140px") + "</p>" : "") + '<section class="hero"><p class="label">' + (path ? sk("180px") : "Total value of your copy positions") + '</p><p class="big">' + sk("280px") + '</p><p class="sub">' + sk("190px") +
+    '</p><div class="stats">' + stat + stat + stat + stat + "</div></section>" + (typeof chSkel === "function" ? chSkel(sk("260px"), "") : "") + '<section class="sec">' + skRows(5) + "</section></div>";
 }
 
 var VIEWS = { "": renderHome, changes: renderChanges, insights: renderInsights, "pro-investors": renderPros, faq: renderFaq };
@@ -399,7 +404,10 @@ function renderPage() {
   else { html = '<h1>Not found</h1><p class="lede"><a href="/">Back to Home</a></p>'; title = "Not found"; }
   m.innerHTML = html;
   document.title = title + " · Copy Dashboard";
+  cdNav(path);
+  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+}
+function cdNav(path) {
   var navPath = path === "investor" ? "pro-investors" : path === "instrument" ? "" : path;
   Array.prototype.forEach.call(document.querySelectorAll(".nav a"), function (a) { a.className = a.getAttribute("href") === "/" + navPath ? "on" : ""; });
-  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
 }

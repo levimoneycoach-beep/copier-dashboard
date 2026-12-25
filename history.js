@@ -3,7 +3,7 @@ function hdate(d) { var p = d.split("-"); return Number(p[2]) + " " + ["Jan", "F
 function renderHistory(q) {
   var fu = q.get("u") || "", fs = (q.get("s") || "").toUpperCase(), ft = q.get("t") || "";
   if (!INV[fu]) fu = ""; if (!INS[fs]) fs = ""; if (ft !== "open" && ft !== "close") ft = "";
-  var out = '<h1>Transaction history</h1><p class="lede">Every trade in your copy positions, newest first: positions opened and positions closed, with the profit or loss on each close.</p>';
+  var out = '<h1>Transaction history</h1>';
   if (!HIST.length) return '<section class="sec">' + out + '<p class="editnote">Transaction history will show here once your eToro data is connected.</p></section>';
   var sel = function (name, label, opts, cur) {
     return '<label class="filt"><span>' + label + '</span><select data-filter="' + name + '"><option value="">All</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
@@ -26,16 +26,15 @@ function renderHistory(q) {
   if (FEES) {
     var feeTot = FEES.openChg + FEES.closedChg, divTot = FEES.openDiv + FEES.closedDiv;
     out += '<div class="feebox"><div><span>Total fees</span><b class="' + (feeTot ? "loss" : "") + '">' + (feeTot ? "-" + money(feeTot) : money(0)) + '</b><em>Overnight fees: ' + money(FEES.openChg) + " on open positions, " + money(FEES.closedChg) + " on trades closed in the past year</em></div>" +
-      '<div><span>Dividends</span><b class="' + (divTot ? "gain" : "") + '">' + (divTot ? "+" + money(divTot) : money(0)) + '</b><em>' + money(FEES.openDiv) + " on open positions, " + money(FEES.closedDiv) + " on trades closed in the past year</em></div></div>" +
-      '<p class="secnote">eToro reports overnight fees and dividends together, per position. An amount in your favour counts as a dividend, an amount charged counts as a fee.</p>';
+      '<div><span>Dividends</span><b class="' + (divTot ? "gain" : "") + '">' + (divTot ? "+" + money(divTot) : money(0)) + '</b><em>' + money(FEES.openDiv) + " on open positions, " + money(FEES.closedDiv) + " on trades closed in the past year</em></div></div>";
   }
   out += (typeof cdCsvButton === "function" ? '<p class="histtools">' + cdCsvButton("history") + "</p>" : "");
   out += '<table class="hist"><thead><tr><th>Trade</th><th class="hide-sm">Date</th><th class="hide-sm">Investor</th><th>Units</th><th class="hide-sm">Price</th><th class="hide-sm">Amount</th><th>P&amp;L</th></tr></thead><tbody>';
   rows.forEach(function (h, idx) {
-    var kind = h[2] === "open" ? '<span class="kind open">Opened</span>' : '<span class="kind close">Closed' + (h[8] ? " &middot; " + h[8] : "") + "</span>";
+    var kind = h[2] === "open" ? '<span class="kind">Opened</span>' : '<span class="kind">Closed</span>' + (h[8] ? ' <span class="tag">' + h[8] + "</span>" : "");
     var who = h[1] ? '<a href="' + ilink(h[1]) + '">' + esc(h[1]) + "</a>" : '<span title="eToro\'s trade history does not say which copy position this trade was in">Copy position</span>';
     var sub = '<span class="nm only-sm">' + hdate(h[0]) + " &middot; " + (h[1] ? esc(h[1]) : "Copy position") + "</span>";
-    out += '<tr' + (idx >= 100 ? ' class="xtra"' : "") + ' data-href="/instrument?s=' + h[3] + '"><td><a class="ins" href="/instrument?s=' + h[3] + '">' + badge(h[3]) + '<span><span class="title"><span class="sym">' + h[3] + "</span> " + kind + "</span>" + sub + "</span></a></td>" +
+    out += '<tr class="link' + (idx >= 100 ? " xtra" : "") + '" data-href="/instrument?s=' + h[3] + '"><td><a class="ins" href="/instrument?s=' + h[3] + '">' + badge(h[3]) + '<span><span class="title"><span class="sym">' + h[3] + "</span> " + kind + "</span>" + sub + "</span></a></td>" +
       '<td class="hide-sm">' + hdate(h[0]) + '</td><td class="hide-sm">' + who + "</td><td>" + units(h[4]) + '</td><td class="hide-sm">' + money(h[5]) + '</td><td class="hide-sm">' + money(h[6]) +
       "</td><td>" + (h[2] === "close" && h[7] !== null ? pill(h[7], signed(h[7])) : '<span class="muted">Open</span>') + "</td></tr>";
   });

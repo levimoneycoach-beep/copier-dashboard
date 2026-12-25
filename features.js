@@ -35,7 +35,7 @@ function cdMixKey(order) {
 /* Your Pro Investors on Home: one row per copy with what it holds, its cash, dividends and charges. */
 function cdHomeInvestors() {
   var order = cdTypeOrder(), anyDiv = COPIES.some(function (c) { return c[5] > 0; }), anyChg = COPIES.some(function (c) { return c[10] > 0; });
-  var out = '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2><p>What each copy position holds. Click an investor to see it.</p></div>' + cdMixKey(order) +
+  var out = '<section class="sec"><div class="sechead"><h2>Your Pro Investors</h2></div>' + cdMixKey(order) +
     '<table class="hold invmix"><thead><tr><th>Investor</th><th class="hide-sm">Invested</th><th>Value</th><th class="hide-sm">Return</th><th class="hide-sm">Cash</th>' +
     (anyDiv ? '<th class="hide-sm">Dividends</th>' : "") + (anyChg ? '<th class="hide-sm">Charges</th>' : "") + "<th></th></tr></thead><tbody>";
   var cashTot = 0, chgTot = 0;
@@ -45,18 +45,15 @@ function cdHomeInvestors() {
     out += '<tr class="link" data-href="' + href + '"><td>' + person(c[0], cdMixBar(mix, order) + '<span class="nm only-sm">Cash ' + money(mix.cash) + "</span>") + '</td><td class="hide-sm">' + money(c[1], 0) + "</td><td>" + money(c[2]) +
       '<span class="pp only-sm ' + (r >= 0 ? "up" : "down") + '">' + pct(r) + ' return</span></td><td class="hide-sm">' + pill(r, pct(r)) + '</td><td class="hide-sm">' + money(mix.cash) + "</td>" +
       (anyDiv ? '<td class="hide-sm gold">' + money(c[5]) + "</td>" : "") + (anyChg ? '<td class="hide-sm">' + (c[10] > 0 ? "-" + money(c[10]) : money(0)) + "</td>" : "") +
-      '<td class="go"><a href="' + href + '"><span class="hide-sm">View copy position </span>&rsaquo;</a></td></tr>';
+      '<td class="go" aria-hidden="true">&rsaquo;</td></tr>';
   });
   out += "</tbody></table>";
-  var notes = [money(cashTot) + " of your copied money is cash your investors have not invested yet."];
-  if (!anyDiv) notes.push(CD.account === "demo" ? "eToro's data has no dividends for this demo account." : "No dividends paid on these positions yet.");
-  if (anyChg) notes.push("Charges are overnight fees on open positions, as eToro reports them: " + money(chgTot) + " in all.");
-  return out + '<p class="secnote">' + notes.join(" ") + "</p></section>";
+  return out + '<p class="secnote">Cash not invested yet: ' + money(cashTot) + (anyChg ? " · Overnight fees: " + money(chgTot) : "") + "</p></section>";
 }
 
 /* How spread out your money is, in plain numbers. */
 function cdSpreadLine(H, tot) {
-  if (!tot || H.length < 2) return "";
+  if (!tot || H.length <= 10) return "";
   var n = Math.min(10, H.length), top = H.slice(0, n).reduce(function (s, x) { return s + x.val; }, 0), small = H.filter(function (x) { return x.val / tot < 0.005; }).length;
   return '<p class="spreadline">Your ' + (n === H.length ? n : n + " largest") + " holdings are <b>" + sharePct(top / tot * 100) + "</b> of the money in your open positions." +
     (small ? " " + small + " holding" + (small === 1 ? " is" : "s are") + " under 0.5% each." : "") + "</p>";
@@ -77,7 +74,7 @@ function cdStopLossList() {
   var rows = COPIES.filter(function (c) { return c[2] > 0; }).map(function (c) { return [c, slInfo(c)]; }).filter(function (x) { return isFinite(x[1].pct); })
     .sort(function (a, b) { return a[1].pct - b[1].pct; });
   if (!rows.length) return "";
-  return '<section class="sec"><div class="sechead"><h2>Distance to your copy stop-loss</h2><p>How far each copy position can fall before eToro closes it. Smallest distance first.</p></div><div class="sllist">' +
+  return '<section class="sec"><div class="sechead"><h2>Distance to your copy stop-loss</h2><p>How far each copy position can fall before eToro closes it</p></div><div class="sllist">' +
     rows.map(function (x) {
       var c = x[0], sl = x[1];
       return '<a class="slrow" href="' + ilink(c[0]) + '">' + avatar(c[0]) + '<span class="slname">' + esc(c[0]) + '</span><span class="slbar"><span class="slfill" style="width:' + Math.max(0, Math.min(100, sl.pct)).toFixed(1) + '%"></span></span>' +
@@ -126,9 +123,9 @@ function cdMonthly() {
   var by = {}, keys = [], d = new Date();
   for (var i = 0; i < 6; i++) { var k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); keys.push(k); by[k] = { o: 0, c: 0, net: 0 }; d.setDate(1); d.setMonth(d.getMonth() - 1); }
   HIST.forEach(function (h) { var b = by[h[0].slice(0, 7)]; if (!b) return; if (h[2] === "open") b.o++; else { b.c++; b.net += h[7] || 0; } });
-  return '<section class="sec"><div class="sechead"><h2>Month by month</h2><p>From your trade history in these copy positions</p></div><table class="monthly"><thead><tr><th>Month</th><th>Opened, still held</th><th>Closed</th><th>Net from closes</th></tr></thead><tbody>' +
+  return '<section class="sec"><div class="sechead"><h2>Month by month</h2></div><table class="monthly"><thead><tr><th>Month</th><th>Opened, still held</th><th>Closed</th><th>Net from closes</th></tr></thead><tbody>' +
     keys.map(function (k) { var b = by[k], p = k.split("-"); return "<tr><td>" + MON[+p[1] - 1] + " " + p[0] + "</td><td>" + b.o + "</td><td>" + b.c + '</td><td class="' + (b.net > 0 ? "up" : b.net < 0 ? "down" : "") + '">' + (b.c ? signed(b.net) : "–") + "</td></tr>"; }).join("") +
-    "</tbody></table><p class=\"secnote\">Opened counts positions that are still open; eToro's trade history covers closed trades of the past year.</p></section>";
+    "</tbody></table></section>";
 }
 
 /* CSV download of holdings or trade history, made in the browser. */

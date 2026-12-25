@@ -4,7 +4,6 @@
 .filt select{font:inherit;font-size:14px;color:var(--ink,#16181a);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
 .hsum{margin:0 0 10px;font-size:14px;color:var(--muted)}
 .hsum .up{color:var(--up)} .hsum .down{color:var(--down)}
-.kind{font-size:12px;font-weight:600;padding:2px 7px;border-radius:999px;margin-left:4px;white-space:nowrap}
-.kind.open{background:#e8f1ff;color:#1d5bd6} .kind.close{background:#f1f2f4;color:#4a4f57}
+.kind{color:var(--muted);margin-left:4px;white-space:nowrap}
 table.hist td .muted{color:var(--muted);font-size:13px}
 @media (max-width:640px){.filt{max-width:none;flex-basis:100%}}
